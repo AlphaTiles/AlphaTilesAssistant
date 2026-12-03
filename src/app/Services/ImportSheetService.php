@@ -409,7 +409,7 @@ class ImportSheetService
 
         $path = "public/languagepacks/{$this->languagePack->id}/res/raw/";
         $extension = pathinfo($imageFileName, PATHINFO_EXTENSION);
-        $newFileName = 'resource_' . str_pad((string) $resource->id, 3, '0', STR_PAD_LEFT) . '.' . $extension;
+        $newFileName = 'resource_' . str_pad((string) $resource->id, 3, '0', STR_PAD_LEFT) . '_1.' . $extension;
         $this->googleService->saveFile($path, $driveFileId, $newFileName);
 
         $fileModel = new File();

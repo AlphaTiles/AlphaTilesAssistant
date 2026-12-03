@@ -36,7 +36,7 @@ if(empty($item->{$typeField}) && $nr > 1) {
                     {{ __('Your browser does not support the audio element.') }}
                 </audio> 								
             @else
-                <img width="30" src="/languagepack/items/{{ $item->languagepackid }}/download/{{ $prefix }}_{{ $storedFileNumber }}_{{ $nr }}.png?{{ time() }}" />
+                <img width="30" src="/languagepack/items/{{ $item->languagepackid }}/download/{{ $prefix }}_{{ $storedFileNumber }}_{{ $nr }}.{{ $extension }}?{{ time() }}" />
             @endif
             <input type="hidden" name="items[{{ $key }}][{{ $fileIdKey }}]" value="{{ $item->$fileIdKey }}">
         @endif
