@@ -451,22 +451,21 @@ class ImportSheetService
             ->where('include', true)
             ->update(['include' => false]);
 
-        $order = ((int) Game::where('languagepackid', $this->languagePack->id)->max('order')) + 1;
-        if ($order <= 0) {
-            $order = 1;
-        }
+        $sheetPosition = 0;
 
         foreach ($rows as $rowIndex => $row) {
             if ($rowIndex === 0 || empty($row[1])) {
                 continue;
             }
 
+            $sheetPosition++;
+            $sheetOrder = $this->resolveDoorValue($row[0] ?? null, $sheetPosition);
             $gameData = [
                 'languagepackid' => $this->languagePack->id,
                 'include' => true,
                 'basic' => true,
-                'door' => $this->resolveDoorValue($row[0] ?? null, $order),
-                'order' => $order,
+                'door' => $sheetOrder,
+                'order' => $sheetOrder,
                 'country' => trim((string) ($row[1] ?? '')),
                 'level' => (int) ($row[2] ?? 0),
                 'color' => (int) ($row[3] ?? 0),
@@ -496,14 +495,12 @@ class ImportSheetService
             if (isset($seededSignatures[$signature]) && !isset($matchedSeededSignatures[$signature])) {
                 $this->markExistingSeededGameAsIncluded($gameData);
                 $matchedSeededSignatures[$signature] = true;
-                $order++;
                 continue;
             }
 
             $game = Game::create($gameData);
 
             $this->uploadGameFile($game, $row[4] ?? null);
-            $order++;
         }
     }
 
