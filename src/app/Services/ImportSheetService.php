@@ -9,6 +9,7 @@ use App\Models\Game;
 use App\Models\Key;
 use App\Models\File;
 use App\Models\Note;
+use App\Models\Resource;
 use App\Models\Tile;
 use App\Models\Word;
 use App\Models\Syllable;
@@ -84,6 +85,7 @@ class ImportSheetService
             $this->saveGames('games');
             $this->saveKeyboard('keyboard');
             $this->saveSyllables('syllables');
+            $this->saveResources('resources');
 
             $this->languagePack->import_status = ImportStatus::SUCCESS->value;
             Log::error("import complete");
@@ -346,6 +348,67 @@ class ImportSheetService
         if (!empty($data)) {
             Note::insert($data);
         }
+    }
+
+    private function saveResources(string $worksheetName): void
+    {
+        try {
+            $rows = $this->getWorksheetRows($worksheetName);
+        } catch (\Throwable $throwable) {
+            Log::info("Skipping missing resources worksheet: {$worksheetName}");
+            return;
+        }
+
+        foreach ($rows as $rowIndex => $row) {
+            // The first row contains the Name, Link, Image column headers.
+            if ($rowIndex === 0) {
+                continue;
+            }
+
+            $link = trim((string) ($row[1] ?? ''));
+            if ($link === '') {
+                continue;
+            }
+
+            $resource = Resource::create([
+                'languagepackid' => $this->languagePack->id,
+                'name' => $this->nullableTrimmedValue($row[0] ?? null),
+                'link' => $link,
+            ]);
+
+            $imageBaseName = trim((string) ($row[2] ?? ''));
+            if ($imageBaseName !== '' && strtolower($imageBaseName) !== 'x') {
+                $this->uploadResourceImage($resource, $imageBaseName);
+            }
+        }
+    }
+
+    private function uploadResourceImage(Resource $resource, string $imageBaseName): void
+    {
+        $imageFileName = str_ends_with(strtolower($imageBaseName), '.png')
+            ? $imageBaseName
+            : $imageBaseName . '.png';
+        $driveFileId = $this->googleService->getFileIdByFileName(
+            $imageFileName,
+            'images_resources_optional',
+            $this->folderId
+        );
+
+        if (empty($driveFileId)) {
+            return;
+        }
+
+        $path = "public/languagepacks/{$this->languagePack->id}/res/raw/";
+        $newFileName = 'resource_' . str_pad((string) $resource->id, 3, '0', STR_PAD_LEFT) . '.png';
+        $this->googleService->saveFile($path, $driveFileId, $newFileName);
+
+        $fileModel = new File();
+        $fileModel->name = $imageFileName;
+        $fileModel->file_path = '/storage/languagepacks/' . $this->languagePack->id . '/res/raw/' . $newFileName;
+        $fileModel->save();
+
+        $resource->file_id = $fileModel->id;
+        $resource->save();
     }
 
     private function parseDateOrNow(?string $value): string

@@ -450,9 +450,12 @@ class ExportSheetService
         $storagePath = "/storage/languagepacks/{$this->languagePack->id}/res/raw/";
 
         foreach($items as $item) {
-            $fileImageName = str_replace($storagePath, '', $item->file->file_path);
-            $fileNameSheet = str_replace('.png', '',$fileImageName);
-            $this->saveFileToDrive($item->file, $imageFolderId, 'image', $fileImageName);
+            $fileNameSheet = '';
+            if ($item->file && $item->file->file_path) {
+                $fileImageName = str_replace($storagePath, '', $item->file->file_path);
+                $fileNameSheet = pathinfo($fileImageName, PATHINFO_FILENAME);
+                $this->saveFileToDrive($item->file, $imageFolderId, 'image', $fileImageName);
+            }
 
             $values[$i] = [
                 $item->name,
