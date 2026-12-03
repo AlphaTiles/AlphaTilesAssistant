@@ -319,7 +319,7 @@ class ExportSheetService
             if(isset($word->imageFile->file_path)) {
                 $storagePath = "/storage/languagepacks/{$this->languagePack->id}/res/raw/";
                 $fileImageName = str_replace($storagePath, '', $word->imageFile->file_path);
-                $fileNameSheet = str_replace('.png', '',$fileImageName);
+                $fileNameSheet = pathinfo($fileImageName, PATHINFO_FILENAME);
             }
             $this->saveFileToDrive($word->audioFile, $audioFolderId, 'word audio', $fileAudioName);
             $this->saveFileToDrive($word->imageFile, $imageFolderId, 'word image', $fileImageName);

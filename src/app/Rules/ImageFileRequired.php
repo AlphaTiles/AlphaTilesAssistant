@@ -41,7 +41,7 @@ class ImageFileRequired implements Rule
 
         if($this->key === 'imageFile')
         {
-            if($value->getClientOriginalExtension() !== 'png') {
+            if(!$this->hasSupportedImageExtension($value)) {
                 return false;
             }
 
@@ -89,8 +89,8 @@ class ImageFileRequired implements Rule
 
         if(!is_array($this->file)) {
             $fileSizeInKB = $this->file->getSize() / 1024;
-            if($this->file->getClientOriginalExtension() !== 'png') {
-                $errorMessage = "The image file for {$word} must be of the png type.";
+            if(!$this->hasSupportedImageExtension($this->file)) {
+                $errorMessage = "The image file for {$word} must be a png or jpg file.";
             } elseif($fileSizeInKB === 0 || $fileSizeInKB > 256) {
                 $errorMessage = "The file size must be no bigger than 256kb.";
             }
@@ -106,7 +106,7 @@ class ImageFileRequired implements Rule
 
      protected function isValidImage(): bool
     {
-        if($this->file->getClientOriginalExtension() !== 'png') {
+        if(!$this->hasSupportedImageExtension($this->file)) {
             return false;
         }
 
@@ -116,6 +116,11 @@ class ImageFileRequired implements Rule
         }
 
         return true;
+    }
+
+    protected function hasSupportedImageExtension($file): bool
+    {
+        return in_array(strtolower($file->getClientOriginalExtension()), ['png', 'jpg', 'jpeg'], true);
     }
 
     protected function isValidDimensions(): bool

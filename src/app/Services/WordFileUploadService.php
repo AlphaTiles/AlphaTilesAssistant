@@ -21,7 +21,9 @@ class WordFileUploadService
             ]];            
             $fileValdidation = Validator::make(['words' => [$word]], $fileRules);     
                 if($fileValdidation->passes()){
-                    $extension = $type === FileTypeEnum::AUDIO->value ? 'mp3' : 'png';
+                    $extension = $type === FileTypeEnum::AUDIO->value
+                        ? 'mp3'
+                        : strtolower($word[$fieldName]->getClientOriginalExtension());
                     $filename = "word_" .  str_pad($word['id'], 3, '0', STR_PAD_LEFT) . '.' . $extension;
                     $languagePackPath = "languagepacks/{$languagePack->id}/res/raw";
                     $filePath = $word[$fieldName]->storeAs($languagePackPath, $filename, 'public');

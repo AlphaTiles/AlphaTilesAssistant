@@ -261,12 +261,21 @@ class ImportSheetService
             return;
         }
 
-        $extension = $fileTypeEnum === FileTypeEnum::AUDIO ? 'mp3' : 'png';        
         $folder = $fileTypeEnum === FileTypeEnum::AUDIO ? 'audio_words' : 'images_words';                
-        $file = $fileName . '.' . $extension;
-        Log::error("get {$file}");
-        $driveFileId = $this->googleService->getFileIdByFileName($file, $folder, $this->folderId);
-        Log::error("driveFileId: {$driveFileId}");
+        $extensions = $fileTypeEnum === FileTypeEnum::AUDIO ? ['mp3'] : ['png', 'jpg', 'jpeg'];
+        $driveFileId = null;
+        $file = '';
+        $extension = '';
+        foreach ($extensions as $candidateExtension) {
+            $candidateFile = $fileName . '.' . $candidateExtension;
+            $candidateFileId = $this->googleService->getFileIdByFileName($candidateFile, $folder, $this->folderId);
+            if (!empty($candidateFileId)) {
+                $file = $candidateFile;
+                $extension = $candidateExtension;
+                $driveFileId = $candidateFileId;
+                break;
+            }
+        }
         
         if(empty($driveFileId)) {
             return;

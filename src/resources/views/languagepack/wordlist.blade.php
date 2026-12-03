@@ -166,7 +166,7 @@ $tabEnum = TabEnum::WORD;
 
 					<td>
 						<div class="custom-file">
-							<input type="file" name="words[{{ $key }}][imageFile]" class="custom-file-input" id="chooseFile" value="{{ old('words.' . $key . '.imageFile') }}">
+							<input type="file" accept=".png,.jpg,.jpeg,image/png,image/jpeg" name="words[{{ $key }}][imageFile]" class="custom-file-input" id="chooseFile" value="{{ old('words.' . $key . '.imageFile') }}">
 							<br>
 							@if($errors->has('words.' . $key . '.imageFile') && old('words.' . $key . '.delete') != '1')							
 								<div class="error">{{ __('Upload a valid file') }}</div>
