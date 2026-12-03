@@ -9,6 +9,7 @@ use App\Models\Game;
 use App\Models\Key;
 use App\Models\File;
 use App\Models\Note;
+use App\Models\Resource;
 use App\Models\Tile;
 use App\Models\Word;
 use App\Models\Syllable;
@@ -84,6 +85,7 @@ class ImportSheetService
             $this->saveGames('games');
             $this->saveKeyboard('keyboard');
             $this->saveSyllables('syllables');
+            $this->saveResources('resources');
 
             $this->languagePack->import_status = ImportStatus::SUCCESS->value;
             Log::error("import complete");
@@ -261,12 +263,21 @@ class ImportSheetService
             return;
         }
 
-        $extension = $fileTypeEnum === FileTypeEnum::AUDIO ? 'mp3' : 'png';        
         $folder = $fileTypeEnum === FileTypeEnum::AUDIO ? 'audio_words' : 'images_words';                
-        $file = $fileName . '.' . $extension;
-        Log::error("get {$file}");
-        $driveFileId = $this->googleService->getFileIdByFileName($file, $folder, $this->folderId);
-        Log::error("driveFileId: {$driveFileId}");
+        $extensions = $fileTypeEnum === FileTypeEnum::AUDIO ? ['mp3'] : ['png', 'jpg', 'jpeg'];
+        $driveFileId = null;
+        $file = '';
+        $extension = '';
+        foreach ($extensions as $candidateExtension) {
+            $candidateFile = $fileName . '.' . $candidateExtension;
+            $candidateFileId = $this->googleService->getFileIdByFileName($candidateFile, $folder, $this->folderId);
+            if (!empty($candidateFileId)) {
+                $file = $candidateFile;
+                $extension = $candidateExtension;
+                $driveFileId = $candidateFileId;
+                break;
+            }
+        }
         
         if(empty($driveFileId)) {
             return;
@@ -339,6 +350,77 @@ class ImportSheetService
         }
     }
 
+    private function saveResources(string $worksheetName): void
+    {
+        try {
+            $rows = $this->getWorksheetRows($worksheetName);
+        } catch (\Throwable $throwable) {
+            Log::info("Skipping missing resources worksheet: {$worksheetName}");
+            return;
+        }
+
+        foreach ($rows as $rowIndex => $row) {
+            // The first row contains the Name, Link, Image column headers.
+            if ($rowIndex === 0) {
+                continue;
+            }
+
+            $link = trim((string) ($row[1] ?? ''));
+            if ($link === '') {
+                continue;
+            }
+
+            $resource = Resource::create([
+                'languagepackid' => $this->languagePack->id,
+                'name' => $this->nullableTrimmedValue($row[0] ?? null),
+                'link' => $link,
+            ]);
+
+            $imageBaseName = trim((string) ($row[2] ?? ''));
+            if ($imageBaseName !== '' && strtolower($imageBaseName) !== 'x') {
+                $this->uploadResourceImage($resource, $imageBaseName);
+            }
+        }
+    }
+
+    private function uploadResourceImage(Resource $resource, string $imageBaseName): void
+    {
+        $imageBaseName = preg_replace('/\.(png|jpe?g)$/i', '', trim($imageBaseName));
+        $imageFileName = null;
+        $driveFileId = null;
+        foreach (['jpg', 'png'] as $extension) {
+            $candidateFileName = $imageBaseName . '.' . $extension;
+            $candidateDriveFileId = $this->googleService->getFileIdByFileName(
+                $candidateFileName,
+                'images_resources_optional',
+                $this->folderId
+            );
+
+            if (!empty($candidateDriveFileId)) {
+                $imageFileName = $candidateFileName;
+                $driveFileId = $candidateDriveFileId;
+                break;
+            }
+        }
+
+        if (empty($driveFileId)) {
+            return;
+        }
+
+        $path = "public/languagepacks/{$this->languagePack->id}/res/raw/";
+        $extension = pathinfo($imageFileName, PATHINFO_EXTENSION);
+        $newFileName = 'resource_' . str_pad((string) $resource->id, 3, '0', STR_PAD_LEFT) . '_1.' . $extension;
+        $this->googleService->saveFile($path, $driveFileId, $newFileName);
+
+        $fileModel = new File();
+        $fileModel->name = $imageFileName;
+        $fileModel->file_path = '/storage/languagepacks/' . $this->languagePack->id . '/res/raw/' . $newFileName;
+        $fileModel->save();
+
+        $resource->file_id = $fileModel->id;
+        $resource->save();
+    }
+
     private function parseDateOrNow(?string $value): string
     {
         if (empty($value)) {
@@ -363,27 +445,27 @@ class ImportSheetService
 
         $seededGameCatalog = app(SeededGameCatalog::class);
         $seededSignatures = $seededGameCatalog->getSeededGameSignatures();
+        $matchedSeededSignatures = [];
 
         Game::where('languagepackid', $this->languagePack->id)
             ->where('include', true)
             ->update(['include' => false]);
 
-        $order = ((int) Game::where('languagepackid', $this->languagePack->id)->max('order')) + 1;
-        if ($order <= 0) {
-            $order = 1;
-        }
+        $sheetPosition = 0;
 
         foreach ($rows as $rowIndex => $row) {
             if ($rowIndex === 0 || empty($row[1])) {
                 continue;
             }
 
+            $sheetPosition++;
+            $sheetOrder = $this->resolveDoorValue($row[0] ?? null, $sheetPosition);
             $gameData = [
                 'languagepackid' => $this->languagePack->id,
                 'include' => true,
                 'basic' => true,
-                'door' => $this->resolveDoorValue($row[0] ?? null, $order),
-                'order' => $order,
+                'door' => $sheetOrder,
+                'order' => $sheetOrder,
                 'country' => trim((string) ($row[1] ?? '')),
                 'level' => (int) ($row[2] ?? 0),
                 'color' => (int) ($row[3] ?? 0),
@@ -407,15 +489,18 @@ class ImportSheetService
                 $gameData['friendly_name'],
                 $gameData['abs']
             );
-            if (isset($seededSignatures[$signature])) {
+            // A seeded catalog row can stand in for the first imported version
+            // of a game. Further rows with the same game signature represent
+            // additional stage versions and must remain separate records.
+            if (isset($seededSignatures[$signature]) && !isset($matchedSeededSignatures[$signature])) {
                 $this->markExistingSeededGameAsIncluded($gameData);
+                $matchedSeededSignatures[$signature] = true;
                 continue;
             }
 
             $game = Game::create($gameData);
 
             $this->uploadGameFile($game, $row[4] ?? null);
-            $order++;
         }
     }
 
@@ -436,7 +521,21 @@ class ImportSheetService
 
         $seededGame = $query->first();
         if ($seededGame) {
-            $seededGame->update(['include' => true]);
+            $seededGame->update([
+                'include' => true,
+                'door' => $gameData['door'],
+                'order' => $gameData['order'],
+                'country' => $gameData['country'],
+                'level' => $gameData['level'],
+                'color' => $gameData['color'],
+                'audio_duration' => $gameData['audio_duration'],
+                'syll_or_tile' => $gameData['syll_or_tile'],
+                'stages_included' => $gameData['stages_included'],
+                'friendly_name' => $gameData['friendly_name'],
+                'look_back_window' => $gameData['look_back_window'],
+                'req_accuracy' => $gameData['req_accuracy'],
+                'min_attempts' => $gameData['min_attempts'],
+            ]);
         }
     }
 

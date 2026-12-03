@@ -200,9 +200,11 @@ class WordlistController extends BaseItemController
             $audioFile = "languagepacks/{$languagePack->id}/res/raw/{$audioFilename}";
             Storage::disk('public')->delete($audioFile);
 
-            $imageFilename = "word_" .  str_pad($wordId, 3, '0', STR_PAD_LEFT) . ".png";
-            $imageFile = "languagepacks/{$languagePack->id}/res/raw/{$imageFilename}";
-            Storage::disk('public')->delete($imageFile);
+            foreach (['png', 'jpg', 'jpeg'] as $imageExtension) {
+                $imageFilename = "word_" . str_pad($wordId, 3, '0', STR_PAD_LEFT) . ".{$imageExtension}";
+                $imageFile = "languagepacks/{$languagePack->id}/res/raw/{$imageFilename}";
+                Storage::disk('public')->delete($imageFile);
+            }
 
             Word::where('id', $wordId)->delete();
         }

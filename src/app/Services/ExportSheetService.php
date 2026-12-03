@@ -319,7 +319,7 @@ class ExportSheetService
             if(isset($word->imageFile->file_path)) {
                 $storagePath = "/storage/languagepacks/{$this->languagePack->id}/res/raw/";
                 $fileImageName = str_replace($storagePath, '', $word->imageFile->file_path);
-                $fileNameSheet = str_replace('.png', '',$fileImageName);
+                $fileNameSheet = pathinfo($fileImageName, PATHINFO_FILENAME);
             }
             $this->saveFileToDrive($word->audioFile, $audioFolderId, 'word audio', $fileAudioName);
             $this->saveFileToDrive($word->imageFile, $imageFolderId, 'word image', $fileImageName);
@@ -450,9 +450,12 @@ class ExportSheetService
         $storagePath = "/storage/languagepacks/{$this->languagePack->id}/res/raw/";
 
         foreach($items as $item) {
-            $fileImageName = str_replace($storagePath, '', $item->file->file_path);
-            $fileNameSheet = str_replace('.png', '',$fileImageName);
-            $this->saveFileToDrive($item->file, $imageFolderId, 'image', $fileImageName);
+            $fileNameSheet = '';
+            if ($item->file && $item->file->file_path) {
+                $fileImageName = str_replace($storagePath, '', $item->file->file_path);
+                $fileNameSheet = pathinfo($fileImageName, PATHINFO_FILENAME);
+                $this->saveFileToDrive($item->file, $imageFolderId, 'image', $fileImageName);
+            }
 
             $values[$i] = [
                 $item->name,

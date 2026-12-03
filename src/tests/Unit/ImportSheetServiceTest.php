@@ -331,6 +331,8 @@ class ImportSheetServiceTest extends TestCase
         $this->assertDatabaseHas('games', [
             'id' => $existingSeededGame->id,
             'include' => true,
+            'order' => 1,
+            'door' => 1,
         ]);
     }
 
