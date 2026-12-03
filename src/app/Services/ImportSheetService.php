@@ -363,6 +363,7 @@ class ImportSheetService
 
         $seededGameCatalog = app(SeededGameCatalog::class);
         $seededSignatures = $seededGameCatalog->getSeededGameSignatures();
+        $matchedSeededSignatures = [];
 
         Game::where('languagepackid', $this->languagePack->id)
             ->where('include', true)
@@ -407,8 +408,13 @@ class ImportSheetService
                 $gameData['friendly_name'],
                 $gameData['abs']
             );
-            if (isset($seededSignatures[$signature])) {
+            // A seeded catalog row can stand in for the first imported version
+            // of a game. Further rows with the same game signature represent
+            // additional stage versions and must remain separate records.
+            if (isset($seededSignatures[$signature]) && !isset($matchedSeededSignatures[$signature])) {
                 $this->markExistingSeededGameAsIncluded($gameData);
+                $matchedSeededSignatures[$signature] = true;
+                $order++;
                 continue;
             }
 
@@ -436,7 +442,21 @@ class ImportSheetService
 
         $seededGame = $query->first();
         if ($seededGame) {
-            $seededGame->update(['include' => true]);
+            $seededGame->update([
+                'include' => true,
+                'door' => $gameData['door'],
+                'order' => $gameData['order'],
+                'country' => $gameData['country'],
+                'level' => $gameData['level'],
+                'color' => $gameData['color'],
+                'audio_duration' => $gameData['audio_duration'],
+                'syll_or_tile' => $gameData['syll_or_tile'],
+                'stages_included' => $gameData['stages_included'],
+                'friendly_name' => $gameData['friendly_name'],
+                'look_back_window' => $gameData['look_back_window'],
+                'req_accuracy' => $gameData['req_accuracy'],
+                'min_attempts' => $gameData['min_attempts'],
+            ]);
         }
     }
 
