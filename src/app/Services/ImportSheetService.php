@@ -385,21 +385,31 @@ class ImportSheetService
 
     private function uploadResourceImage(Resource $resource, string $imageBaseName): void
     {
-        $imageFileName = str_ends_with(strtolower($imageBaseName), '.png')
-            ? $imageBaseName
-            : $imageBaseName . '.png';
-        $driveFileId = $this->googleService->getFileIdByFileName(
-            $imageFileName,
-            'images_resources_optional',
-            $this->folderId
-        );
+        $imageBaseName = preg_replace('/\.(png|jpe?g)$/i', '', trim($imageBaseName));
+        $imageFileName = null;
+        $driveFileId = null;
+        foreach (['jpg', 'png'] as $extension) {
+            $candidateFileName = $imageBaseName . '.' . $extension;
+            $candidateDriveFileId = $this->googleService->getFileIdByFileName(
+                $candidateFileName,
+                'images_resources_optional',
+                $this->folderId
+            );
+
+            if (!empty($candidateDriveFileId)) {
+                $imageFileName = $candidateFileName;
+                $driveFileId = $candidateDriveFileId;
+                break;
+            }
+        }
 
         if (empty($driveFileId)) {
             return;
         }
 
         $path = "public/languagepacks/{$this->languagePack->id}/res/raw/";
-        $newFileName = 'resource_' . str_pad((string) $resource->id, 3, '0', STR_PAD_LEFT) . '.png';
+        $extension = pathinfo($imageFileName, PATHINFO_EXTENSION);
+        $newFileName = 'resource_' . str_pad((string) $resource->id, 3, '0', STR_PAD_LEFT) . '.' . $extension;
         $this->googleService->saveFile($path, $driveFileId, $newFileName);
 
         $fileModel = new File();
