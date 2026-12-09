@@ -8,6 +8,8 @@ use App\Models\User;
 use App\Models\LanguagePack;
 use App\Enums\RequiredAssetsEnum;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 class GamesControllerTest extends TestCase
 {
@@ -412,5 +414,44 @@ class GamesControllerTest extends TestCase
         $this->assertEquals(15, $game->look_back_window);
         $this->assertEquals(0.85, $game->req_accuracy);
         $this->assertEquals(20, $game->min_attempts);
+    }
+
+    /** @test */
+    public function update_saves_uploaded_game_audio_instruction(): void
+    {
+        Storage::fake('public');
+
+        $game = Game::factory()->create([
+            'languagepackid' => $this->languagePack->id,
+            'order' => 1,
+            'include' => true,
+            'color' => 1,
+        ]);
+        $fileName = 'game_' . str_pad($game->id, 3, '0', STR_PAD_LEFT) . '_1.mp3';
+        $filePath = "languagepacks/{$this->languagePack->id}/res/raw/{$fileName}";
+
+        $response = $this->actingAs($this->user)
+            ->patch("/languagepack/games/{$this->languagePack->id}", [
+                'items' => [
+                    [
+                        'id' => $game->id,
+                        'languagepackid' => $this->languagePack->id,
+                        'color' => 1,
+                        'include' => '1',
+                        'file' => UploadedFile::fake()->create('instructions.mp3', 100, 'audio/mpeg'),
+                    ],
+                ],
+            ]);
+
+        $response->assertRedirect();
+        $game->refresh();
+
+        $this->assertNotNull($game->file_id);
+        $this->assertDatabaseHas('files', [
+            'id' => $game->file_id,
+            'name' => 'instructions.mp3',
+            'file_path' => "/storage/{$filePath}",
+        ]);
+        Storage::disk('public')->assertExists($filePath);
     }
 }
