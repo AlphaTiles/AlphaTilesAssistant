@@ -70,7 +70,9 @@ class GamesController extends BaseItemController
             return Redirect::back()->withErrors($validator)->withInput();
         }
 
-        $items = $request->input('items', []);
+        // input() excludes uploaded files, which are needed by the audio
+        // upload service for each game item.
+        $items = $request->all()['items'] ?? [];
         $this->gameManagementService->updateGames($languagePack, $items, $this->gameFileRules());
 
         session()->flash('success', 'Records updated successfully');
