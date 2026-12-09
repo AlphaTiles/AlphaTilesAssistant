@@ -16,14 +16,24 @@
 		:tab=null
 	/>	
 
-	<form id="zip-export-form" method="post" action="/languagepack/export/{{ $languagePack->id }}" data-warning-message="{{ $exportWarningMessage }}" data-warning-level="{{ $exportWarningLevel }}">
-		@csrf
+	@if (empty($appId))
+		<div class="mt-5 mb-5 flex max-w-3xl items-start gap-3 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-900 shadow-sm" role="alert">
+			<i class="fa-solid fa-triangle-exclamation mt-1 text-amber-600" aria-hidden="true"></i>
+			<div>
+				<p class="font-semibold">{{ __('Must enter App ID') }}</p>
+				<p class="mt-1 text-sm">{{ __('You must enter an App ID in the Settings tab before you can download the ZIP file.') }}</p>
+			</div>
+		</div>
+	@else
+		<form id="zip-export-form" method="post" action="/languagepack/export/{{ $languagePack->id }}" data-warning-message="{{ $exportWarningMessage }}" data-warning-level="{{ $exportWarningLevel }}">
+			@csrf
 
-		<div class="mt-5 mb-3 w-9/12">		
-			<input type="hidden" name="id" value="{{ $languagePack->id }}" />
-			<input type="submit" name="btnExport" value="{{ __('Download language pack') }}" class="btn-sm btn-primary cursor-pointer" />
-		</div>		
-	</form>
+			<div class="mt-5 mb-3 w-9/12">		
+				<input type="hidden" name="id" value="{{ $languagePack->id }}" />
+				<input type="submit" name="btnExport" value="{{ __('Download language pack') }}" class="btn-sm btn-primary cursor-pointer" />
+			</div>		
+		</form>
+	@endif
 
 	<hr>
 

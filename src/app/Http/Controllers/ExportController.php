@@ -69,6 +69,7 @@ class ExportController extends Controller
         return view('languagepack.export', [
             'completedSteps' => ['lang_info', 'tiles', 'wordlist', 'keyboard', 'syllables', 'resources', 'game_settings', 'games', 'notes', 'export'],            
             'languagePack' => $languagePack,
+            'appId' => $appId,
             'errors' => $groupedErrors,
             'exportWarningMessage' => $exportWarningMessage,
             'exportWarningLevel' => $exportWarningLevel,
