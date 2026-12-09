@@ -45,6 +45,11 @@ class GameSettingsController extends Controller
             'languagePack' => $languagePack,
             'completedSteps' => ['lang_info', 'tiles', 'wordlist', 'keyboard', 'syllables', 'resources', 'game_settings'],
             'settings' => $this->gameSettingsRepository->getSettings($create, $languagePack),
+            'hasAppId' => GameSetting::where('languagepackid', $languagePack->id)
+                ->where('name', GameSettingEnum::APP_ID->value)
+                ->whereNotNull('value')
+                ->where('value', '<>', '')
+                ->exists(),
             'tiles' => ''
         ]);
     }
