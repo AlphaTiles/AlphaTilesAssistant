@@ -9,7 +9,10 @@ use ZipArchive;
 
 class ZipImageMemoryTest extends TestCase
 {
-    /** @runInSeparateProcess */
+    /**
+     * @runInSeparateProcess
+     * @preserveGlobalState disabled
+     */
     public function test_large_image_is_resized_and_memory_limit_is_restored(): void
     {
         $id = random_int(1000000000, 2000000000);
