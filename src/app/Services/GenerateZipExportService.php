@@ -31,6 +31,7 @@ class GenerateZipExportService
     protected string $tempDir;
     protected LanguagePack $languagePack;
     public const SEPARATOR = "\t";
+    private const MAX_IMAGE_DIMENSION = 512;
 
     public function __construct(LanguagePack $languagePack)
     {
@@ -468,88 +469,98 @@ public function generateGamesFile(string $fileName, ZipArchive $zip, string $zip
             return;
         }
 
-        // Get file extension and name without extension
         $pathInfo = pathinfo($file);
-        $extension = $pathInfo['extension'];
-        $filename = $pathInfo['filename'];
-        
-        // Create new filename with _2 suffix
-        $newFilename = $filename . '_2.' . $extension;
+        $newFilename = $pathInfo['filename'] . '_2.' . $pathInfo['extension'];
         $tempFilePath = "{$this->tempDir}/{$newFilename}";
-        
-        // Get image dimensions
         $imageInfo = getimagesize($fullPath);
         if ($imageInfo === false) {
             return;
         }
-        
-        list($width, $height) = $imageInfo;
-        
-        // Check if resizing is needed
-        if ($width > 512 || $height > 512) {
-            // Calculate new dimensions maintaining aspect ratio
-            $ratio = min(512 / $width, 512 / $height);
-            $newWidth = (int)($width * $ratio);
-            $newHeight = (int)($height * $ratio);
-            
-            // Create image resource based on type
-            $sourceImage = null;
-            switch ($imageInfo[2]) {
-                case IMAGETYPE_PNG:
-                    $sourceImage = imagecreatefrompng($fullPath);
-                    break;
-                case IMAGETYPE_JPEG:
-                    $sourceImage = imagecreatefromjpeg($fullPath);
-                    break;
-                case IMAGETYPE_GIF:
-                    $sourceImage = imagecreatefromgif($fullPath);
-                    break;
-                default:
-                    return;
-            }
-            
+
+        [$width, $height] = $imageInfo;
+        if ($width <= self::MAX_IMAGE_DIMENSION && $height <= self::MAX_IMAGE_DIMENSION) {
+            copy($fullPath, $tempFilePath);
+        } elseif (!$this->resizeImage($fullPath, $tempFilePath, $imageInfo)) {
+            return;
+        }
+
+        $zip->addFile($tempFilePath, "{$zipFileName}/res/drawable/{$newFilename}");
+    }
+
+    private function resizeImage(string $sourcePath, string $destinationPath, array $imageInfo): bool
+    {
+        [$width, $height, $type] = $imageInfo;
+        $ratio = min(self::MAX_IMAGE_DIMENSION / $width, self::MAX_IMAGE_DIMENSION / $height);
+        $newWidth = max(1, (int) ($width * $ratio));
+        $newHeight = max(1, (int) ($height * $ratio));
+
+        // GD decodes the entire source image before resizing it.
+        $originalLimit = ini_get('memory_limit');
+        $limitBytes = $this->memoryLimitInBytes($originalLimit);
+        $requiredBytes = (int) (memory_get_usage(true) + ($width * $height * 8)
+            + ($newWidth * $newHeight * 8) + 32 * 1024 * 1024);
+        $limitRaised = $limitBytes !== -1 && $requiredBytes > $limitBytes;
+        if ($limitRaised && ini_set('memory_limit', (string) $requiredBytes) === false) {
+            throw new \RuntimeException('Unable to allocate enough memory to resize export image: ' . basename($sourcePath));
+        }
+
+        $sourceImage = null;
+        $resizedImage = null;
+        try {
+            $sourceImage = match ($type) {
+                IMAGETYPE_PNG => imagecreatefrompng($sourcePath),
+                IMAGETYPE_JPEG => imagecreatefromjpeg($sourcePath),
+                IMAGETYPE_GIF => imagecreatefromgif($sourcePath),
+                default => null,
+            };
             if (!$sourceImage) {
-                return;
+                return false;
             }
-            
-            // Create new image with resized dimensions
+
             $resizedImage = imagecreatetruecolor($newWidth, $newHeight);
-            
-            // Preserve transparency for PNG images
-            if ($imageInfo[2] === IMAGETYPE_PNG) {
+            if ($type === IMAGETYPE_PNG) {
                 imagealphablending($resizedImage, false);
                 imagesavealpha($resizedImage, true);
                 $transparent = imagecolorallocatealpha($resizedImage, 255, 255, 255, 127);
                 imagefilledrectangle($resizedImage, 0, 0, $newWidth, $newHeight, $transparent);
             }
-            
-            // Resize the image
+
             imagecopyresampled($resizedImage, $sourceImage, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
-            
-            // Save the resized image
-            switch ($imageInfo[2]) {
-                case IMAGETYPE_PNG:
-                    imagepng($resizedImage, $tempFilePath, 9);
-                    break;
-                case IMAGETYPE_JPEG:
-                    imagejpeg($resizedImage, $tempFilePath, 90);
-                    break;
-                case IMAGETYPE_GIF:
-                    imagegif($resizedImage, $tempFilePath);
-                    break;
+            match ($type) {
+                IMAGETYPE_PNG => imagepng($resizedImage, $destinationPath, 9),
+                IMAGETYPE_JPEG => imagejpeg($resizedImage, $destinationPath, 90),
+                IMAGETYPE_GIF => imagegif($resizedImage, $destinationPath),
+            };
+
+            return true;
+        } finally {
+            if ($sourceImage) {
+                imagedestroy($sourceImage);
             }
-            
-            // Free memory
-            imagedestroy($sourceImage);
-            imagedestroy($resizedImage);
-        } else {
-            // If no resizing needed, just copy the file
-            copy($fullPath, $tempFilePath);
+            if ($resizedImage) {
+                imagedestroy($resizedImage);
+            }
+            unset($sourceImage, $resizedImage);
+            if ($limitRaised) {
+                ini_set('memory_limit', $originalLimit);
+            }
         }
-        
-        // Add the new file to the zip
-        $outputFolder = "{$zipFileName}/res/drawable/{$newFilename}";
-        $zip->addFile($tempFilePath, $outputFolder);
+    }
+
+    private function memoryLimitInBytes(string $limit): int
+    {
+        $value = (int) $limit;
+        if ($value < 0) {
+            return -1;
+        }
+
+        switch (strtolower(substr(trim($limit), -1))) {
+            case 'g': $value *= 1024;
+            case 'm': $value *= 1024;
+            case 'k': $value *= 1024;
+        }
+
+        return $value;
     }
 
     private function addFolderToZip($folder, $zip, $outputFolder)
