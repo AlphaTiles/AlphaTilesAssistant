@@ -109,7 +109,7 @@ $tabEnum = TabEnum::TILE;
 					<th>{{ __('Uppercase') }}</th> 
 					<th>{{ __('Type') }}</th>
 					<th>{{ __('Distractors') }} <a href="#" onClick="openAlert('{{ __('Distractors') }}', '{{ __('The three columns (Or1, Or2, Or3) contain “distractors”. They are used to provide alternative (incorrect) answers. For example, in the word-builder game to the right, the player has compared the two purple items and has correctly selected |r| and not |i|. The game tile |i| appears as an option because in the gameitems tab, the letter “i” is listed to the right of the row for the letter “r”. You should only select distractors from the items found in the first column of the gameitems tab.') }}', '/images/help/distractors.png');"><i class="fa-solid fa-circle-info"></i></a></th>                             
-					<th>{{ __('Audio instructions') }}</th>
+					<th>{{ __('Audio') }}</th>
 					<th>{{ __('Stage') }} <a href="#" onClick="openAlert('{{ __('First Stage') }}', '{{ __('Define in which stage the tile should first appear') }}');"><i class="fa-solid fa-circle-info"></i></a></th>
 					<th><input type="checkbox" onClick="checkAll(this, 'items')" /> {{ __('Delete') }}</th>
 				</tr>
