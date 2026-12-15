@@ -24,6 +24,9 @@ foreach ($sections as $key => $details) {
     }
 }
 ?>
+@if(isset($languagePack) && $languagePack->name)
+<p class="mb-2 text-center text-sm">{{ __('Language pack') }}: <strong>{{ $languagePack->name }}</strong></p>
+@endif
 <ul class="steps steps-vertical sm:steps-horizontal w-full">
 <?php foreach ($sections as $key => $details): ?>  
     <li class="step {{ in_array($key, $completedSteps) ? 'step-primary' : '' }}">{!! $links[$key] !!}</li>
