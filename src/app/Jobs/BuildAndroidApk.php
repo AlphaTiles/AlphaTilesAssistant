@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Enums\LangInfoEnum;
 use App\Models\LanguagePack;
 use App\Services\GenerateZipExportService;
+use App\Services\AndroidApplicationId;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -38,9 +39,7 @@ class BuildAndroidApk implements ShouldQueue
         try {
             $pack = LanguagePack::findOrFail($this->languagePackId);
             $appId = $pack->app_id;
-            if (!$appId || !preg_match('/^[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*)+$/D', $appId)) {
-                throw new \RuntimeException('Invalid Android application ID.');
-            }
+            $applicationId = app(AndroidApplicationId::class)->forLanguagePack($pack);
             $source = config('android_build.source');
             if (!is_file($source.'/app/build.gradle')) {
                 throw new \RuntimeException('Android build source is unavailable.');
@@ -65,7 +64,7 @@ class BuildAndroidApk implements ShouldQueue
             $process = new Process(
                 ['bash', './gradlew', '--no-daemon', '--max-workers=4', ':app:assemblePackDebug'],
                 $work.'/project',
-                ['ALPHATILES_APP_ID' => $appId, 'ALPHATILES_APP_NAME' => $name],
+                ['ALPHATILES_APP_ID' => $applicationId, 'ALPHATILES_APP_NAME' => $name],
                 null,
                 config('android_build.timeout')
             );

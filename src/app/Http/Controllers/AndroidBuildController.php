@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Jobs\BuildAndroidApk;
 use App\Models\LanguagePack;
+use App\Services\AndroidApplicationId;
+use InvalidArgumentException;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -11,9 +13,10 @@ class AndroidBuildController extends Controller
 {
     public function store(LanguagePack $languagePack)
     {
-        $appId = $languagePack->app_id;
-        if (!$appId || !preg_match('/^[a-zA-Z][a-zA-Z0-9_]*(?:\.[a-zA-Z][a-zA-Z0-9_]*)+$/D', $appId)) {
-            return back()->withErrors(['android_build' => __('Enter a valid Android App ID before building an APK.')]);
+        try {
+            app(AndroidApplicationId::class)->forLanguagePack($languagePack);
+        } catch (InvalidArgumentException $exception) {
+            return back()->withErrors(['android_build' => __($exception->getMessage())]);
         }
         $id = (string) Str::uuid();
         Storage::disk('local')->put("android-builds/{$languagePack->id}/{$id}.json", json_encode(['status' => 'queued']));

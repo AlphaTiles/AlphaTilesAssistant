@@ -35,13 +35,16 @@
 		</form>
 	@endif
 
+    @if (!empty($appId) || (session('errors') && session('errors')->has('android_build')) || session('android_build_'.$languagePack->id))
     <hr>
     <div class="mt-5 mb-5">
-        <form id="apk-build-form" method="post" action="{{ route('android.build', $languagePack) }}" data-warning-message="{{ $exportWarningMessage }}" data-warning-level="{{ $exportWarningLevel }}">
-            @csrf
-            <button type="submit" class="btn-sm btn-primary cursor-pointer" {{ empty($appId) ? 'disabled' : '' }}>{{ __('Build Android APK') }}</button>
-        </form>
-        <p class="mt-2 text-sm">{{ __('Builds a debug APK for testing. This may take several minutes.') }}</p>
+        @if (!empty($appId))
+            <form id="apk-build-form" method="post" action="{{ route('android.build', $languagePack) }}" data-warning-message="{{ $exportWarningMessage }}" data-warning-level="{{ $exportWarningLevel }}">
+                @csrf
+                <button type="submit" class="btn-sm btn-primary cursor-pointer">{{ __('Build Android APK') }}</button>
+            </form>
+            <p class="mt-2 text-sm">{{ __('Builds a debug APK for testing. This may take several minutes.') }}</p>
+        @endif
         @if (session('errors') && session('errors')->has('android_build'))
             <p class="text-red-700">{{ session('errors')->first('android_build') }}</p>
         @endif
@@ -50,6 +53,7 @@
             <a id="apk-build-download" class="hidden text-blue-600 underline" href="{{ route('android.download', [$languagePack, session('android_build_'.$languagePack->id)]) }}">{{ __('Download APK') }}</a>
         @endif
     </div>
+    @endif
     <hr>
 
 	<div class="mt-4 w-9/12">
@@ -137,13 +141,18 @@ document.addEventListener('DOMContentLoaded', function () {
 	form.addEventListener('submit', function (event) {
 		event.preventDefault();
 
+        if (typeof Swal === 'undefined') {
+            if (window.confirm(warningMessage)) form.submit();
+            return;
+        }
+
 		Swal.fire({
-			title: "{{ __('Proceed with export?') }}",
+			title: @json(__('Proceed with export?')),
 			text: warningMessage,
 			icon: isCriticalWarning ? 'warning' : 'info',
 			showCancelButton: true,
-			confirmButtonText: "{{ __('Proceed') }}",
-			cancelButtonText: "{{ __('Cancel') }}",
+			confirmButtonText: @json(__('Proceed')),
+			cancelButtonText: @json(__('Cancel')),
 			confirmButtonColor: confirmButtonColor,
 			reverseButtons: true,
 		}).then(function (result) {
