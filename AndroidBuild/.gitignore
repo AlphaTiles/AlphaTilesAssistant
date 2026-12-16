@@ -1,0 +1,37 @@
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/**/*.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+*.apk
+*.aab
+
+# Since language-specific build assets go into the main source folder,
+# we ignore most of the src/main folder.
+/app/src/*
+# for saftey ignore any tokens folder
+/tokens
+
+
+# Auto-generated files generally shouldn't be included, as they can
+# be automatically regenerated
+/app/build
+
+# Explicitly includes the three main source folders
+!/app/src/main
+!/app/src/androidTest
+!/app/src/test
+# Explicitly includes run configurations
+!/.idea/runConfigurations
+!/.idea/runConfigurations/*
+*output-metadata.json
+/.idea/.name
+/.idea/.gitignore
+*baselineProfiles
+*/tokens/*

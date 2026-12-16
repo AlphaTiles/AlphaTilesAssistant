@@ -69,6 +69,20 @@ services:
     networks:
         - app-network      
     
+  android-build-worker:
+    build:
+      context: .
+      dockerfile: docker/php/android-worker.Dockerfile
+    restart: unless-stopped
+    user: www-data
+    command: php /workspace/artisan queue:work android_build --queue=android-builds --sleep=3 --tries=1 --timeout=1860
+    volumes:
+      - ./src:/workspace
+      - ./AndroidBuild:/android-source:ro
+      - android-gradle:/var/cache/android-gradle
+    networks:
+      - app-network
+
 networks:
   app-network:
     driver: bridge
@@ -76,3 +90,4 @@ networks:
 volumes:
   db-store:
   test-data:
+  android-gradle:
