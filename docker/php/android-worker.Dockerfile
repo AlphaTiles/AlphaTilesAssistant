@@ -46,7 +46,7 @@ RUN mkdir -p /var/log/supervisor && \
 # Start supervisord
 CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisor.conf", "-n"]
 
-# The legacy AndroidBuild project uses AGP 8.1 and Android SDK 34.
+# The Android project targets Android SDK 36.
 RUN apt-get update && apt-get install -y --no-install-recommends openjdk-17-jdk-headless wget && \
     rm -rf /var/lib/apt/lists/*
 ENV ANDROID_HOME=/opt/android-sdk
@@ -57,10 +57,10 @@ RUN mkdir -p /opt/android-sdk/cmdline-tools && \
     mv /opt/android-sdk/cmdline-tools/cmdline-tools /opt/android-sdk/cmdline-tools/latest && \
     rm /tmp/android-tools.zip && \
     (yes || true) | sdkmanager --licenses >/dev/null && \
-    sdkmanager 'platforms;android-34' 'build-tools;34.0.0' 'platform-tools'
+    sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'platform-tools'
 RUN mkdir -p /var/cache/android-gradle && chown www-data:www-data /var/cache/android-gradle
 ENV HOME=/var/cache/android-gradle \
     GRADLE_USER_HOME=/var/cache/android-gradle/gradle \
     ANDROID_USER_HOME=/var/cache/android-gradle/android \
-    JAVA_TOOL_OPTIONS=-Duser.home=/var/cache/android-gradle \
+    JAVA_TOOL_OPTIONS="-Duser.home=/var/cache/android-gradle -Dfile.encoding=UTF-8" \
     ANDROID_BUILD_SOURCE=/android-source

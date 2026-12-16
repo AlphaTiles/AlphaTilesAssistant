@@ -50,7 +50,6 @@ class BuildAndroidApk implements ShouldQueue
                 throw new \RuntimeException('Could not copy Android build source.');
             }
             @unlink($work.'/project/local.properties');
-            File::deleteDirectory($work.'/project/app/src/German');
             $zipDir = $work.'/export';
             File::ensureDirectoryExists($zipDir);
             $zipPath = (new GenerateZipExportService($pack, $zipDir))->handle();
@@ -62,17 +61,14 @@ class BuildAndroidApk implements ShouldQueue
             if (!rename($work.'/assets/'.$appId, $work.'/project/app/src/pack')) {
                 throw new \RuntimeException('Could not prepare language pack.');
             }
-            $gradlePath = $work.'/project/app/build.gradle';
-            $gradle = file_get_contents($gradlePath);
             $name = $pack->langInfo()->where('name', LangInfoEnum::GAME_NAME->value)->value('value') ?: $pack->name;
-            // JSON strings are valid Groovy double-quoted strings; escape dollar signs to avoid interpolation.
-            $literal = str_replace('$', '\\$', json_encode($name, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-            $gradle = preg_replace('/applicationId\s+"org\.alphatilesapps\.alphatiles"/', 'applicationId "'.$appId.'"', $gradle, 1, $idCount);
-            $gradle = preg_replace_callback('/German\s*\{\s*dimension\s+"language"\s*applicationIdSuffix\s+"[^"]*"\s*resValue\s+"string",\s*"app_name",\s*\'[^\']*\'\s*\}/', fn () => 'pack { dimension "language"; resValue "string", "app_name", '.$literal.' }', $gradle, 1, $flavorCount);
-            if ($idCount !== 1 || $flavorCount !== 1 || file_put_contents($gradlePath, $gradle) === false) {
-                throw new \RuntimeException('Android build configuration is incompatible.');
-            }
-            $process = new Process(['bash', './gradlew', '--no-daemon', ':app:assemblePackDebug'], $work.'/project', null, null, config('android_build.timeout'));
+            $process = new Process(
+                ['bash', './gradlew', '--no-daemon', '--max-workers=4', ':app:assemblePackDebug'],
+                $work.'/project',
+                ['ALPHATILES_APP_ID' => $appId, 'ALPHATILES_APP_NAME' => $name],
+                null,
+                config('android_build.timeout')
+            );
             $process->mustRun();
             $files = glob($work.'/project/app/build/outputs/apk/pack/debug/*.apk');
             if (count($files) !== 1) {
