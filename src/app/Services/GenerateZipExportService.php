@@ -32,10 +32,10 @@ class GenerateZipExportService
     protected LanguagePack $languagePack;
     public const SEPARATOR = "\t";
 
-    public function __construct(LanguagePack $languagePack)
+    public function __construct(LanguagePack $languagePack, ?string $tempDir = null)
     {
         $this->languagePack = $languagePack;
-        $this->tempDir = sys_get_temp_dir() . '/temp_files';
+        $this->tempDir = $tempDir ?? sys_get_temp_dir() . '/temp_files';
         if (!file_exists($this->tempDir)) {
             mkdir($this->tempDir);
         }
@@ -47,7 +47,7 @@ class GenerateZipExportService
         $appId = app($gameSettingsRepositoryClass)->getAppId($this->languagePack->id);
 
         $zipFileName = $appId;
-        $zipFile = sys_get_temp_dir() . '/' . $appId . '.zip';
+        $zipFile = $this->tempDir . '/' . $appId . '.zip';
 
         $zip = new ZipArchive();
         $zip->open($zipFile, ZipArchive::CREATE | ZipArchive::OVERWRITE);
@@ -118,6 +118,10 @@ class GenerateZipExportService
 
         $settingsPath = resource_path('settings');
         $this->addFolderToZip($settingsPath, $zip, "{$zipFileName}/res/raw/");
+
+        if (!$zip->close()) {
+            throw new \RuntimeException('Could not finish the language pack ZIP.');
+        }
 
         return $zipFile;
     }

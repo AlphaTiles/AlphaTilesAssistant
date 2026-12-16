@@ -35,7 +35,22 @@
 		</form>
 	@endif
 
-	<hr>
+    <hr>
+    <div class="mt-5 mb-5">
+        <form id="apk-build-form" method="post" action="{{ route('android.build', $languagePack) }}" data-warning-message="{{ $exportWarningMessage }}" data-warning-level="{{ $exportWarningLevel }}">
+            @csrf
+            <button type="submit" class="btn-sm btn-primary cursor-pointer" {{ empty($appId) ? 'disabled' : '' }}>{{ __('Build Android APK') }}</button>
+        </form>
+        <p class="mt-2 text-sm">{{ __('Builds a debug APK for testing. This may take several minutes.') }}</p>
+        @if (session('errors') && session('errors')->has('android_build'))
+            <p class="text-red-700">{{ session('errors')->first('android_build') }}</p>
+        @endif
+        @if (session('android_build_'.$languagePack->id))
+            <p id="apk-build-status" class="mt-2" role="status">{{ __('APK build queued.') }}</p>
+            <a id="apk-build-download" class="hidden text-blue-600 underline" href="{{ route('android.download', [$languagePack, session('android_build_'.$languagePack->id)]) }}">{{ __('Download APK') }}</a>
+        @endif
+    </div>
+    <hr>
 
 	<div class="mt-4 w-9/12">
 		<div class="flex items-start" id="driveExportControls">
@@ -104,7 +119,8 @@
 @include('partials.drive-folder-browser')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-	var form = document.getElementById('zip-export-form');
+	['zip-export-form', 'apk-build-form'].forEach(function (id) {
+	var form = document.getElementById(id);
 	if (!form) {
 		return;
 	}
@@ -136,7 +152,21 @@ document.addEventListener('DOMContentLoaded', function () {
 			}
 		});
 	});
+    });
 });
+
+@if (session('android_build_'.$languagePack->id))
+(function pollApk() {
+    fetch(@json(route('android.status', [$languagePack, session('android_build_'.$languagePack->id)])), {headers: {'Accept': 'application/json'}})
+        .then(function (response) { if (!response.ok) throw new Error(); return response.json(); })
+        .then(function (data) {
+            const status = document.getElementById('apk-build-status');
+            if (data.status === 'complete') { status.textContent = @json(__('APK build complete.')); document.getElementById('apk-build-download').classList.remove('hidden'); }
+            else if (data.status === 'failed') { status.textContent = @json(__('APK build failed. Please contact an administrator.')); }
+            else { status.textContent = data.status === 'building' ? @json(__('Building APK…')) : @json(__('APK build queued.')); setTimeout(pollApk, 5000); }
+        }).catch(function () { document.getElementById('apk-build-status').textContent = @json(__('Could not check APK build status.')); });
+})();
+@endif
 
   let accessToken = @json($accessToken ?? '');
   let refreshToken = @json($refreshToken ?? '');

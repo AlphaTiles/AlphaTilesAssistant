@@ -113,6 +113,10 @@ Route::middleware(['auth', 'authorize.languagepack'])->group(function () {
     Route::patch('languagepack/notes/{languagePack}', [NotesController::class, 'update']);
     Route::delete('languagepack/notes/{languagePack}', [NotesController::class, 'delete']);
 
+    Route::post('languagepack/export/{languagePack}/apk', [\App\Http\Controllers\AndroidBuildController::class, 'store'])->name('android.build');
+    Route::get('languagepack/export/{languagePack}/apk/{buildId}', [\App\Http\Controllers\AndroidBuildController::class, 'status'])->name('android.status');
+    Route::get('languagepack/export/{languagePack}/apk/{buildId}/download', [\App\Http\Controllers\AndroidBuildController::class, 'download'])->name('android.download');
+
     Route::get('languagepack/export/{languagePack}', [ExportController::class, 'show']);    
     Route::post('languagepack/export/{languagePack}', [ExportController::class, 'store']);  
     Route::post('languagepack/export/{languagePack}/cancel', [GoogleDriveController::class, 'cancelExport']);
