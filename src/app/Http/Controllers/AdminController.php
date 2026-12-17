@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\LanguagePack;
+use App\Enums\LangInfoEnum;
 
 class AdminController extends Controller
 {
@@ -24,7 +25,12 @@ class AdminController extends Controller
     public function languagePacks()
     {
         return view('admin.languagepacks', [
-            'languagepacks' => LanguagePack::with('owner')
+            'languagepacks' => LanguagePack::with([
+                'owner',
+                'langInfo' => fn ($query) => $query->where('name', LangInfoEnum::ETHNOLOGUE_CODE->value),
+                'collaborators' => fn ($query) => $query->orderBy('created_at')->orderBy('id'),
+                'collaborators.user',
+            ])
                 ->orderByDesc('created_at')
                 ->get()
         ]);
