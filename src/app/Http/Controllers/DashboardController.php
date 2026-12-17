@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\LanguagePack;
+use App\Enums\LangInfoEnum;
 use App\Models\Test;
 use Illuminate\Support\Facades\Auth;
 
@@ -28,7 +29,8 @@ class DashboardController extends Controller
         $userid = Auth::user()->id;
 
         return view('dashboard', [
-            'languagepacks' => LanguagePack::where('user_id', $userid)
+            'languagepacks' => LanguagePack::with(['langInfo' => fn ($query) => $query->where('name', LangInfoEnum::ETHNOLOGUE_CODE->value)])
+                ->where('user_id', $userid)
                 ->orWhereHas('collaborators', function ($query) use ($userid) {
                     $query->where('user_id', $userid);
                 })
