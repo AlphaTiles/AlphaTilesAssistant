@@ -194,7 +194,7 @@ class GenerateZipExportService
             if ($setting['type'] === FieldTypeEnum::CHECKBOX) {
                 $value = $setting['value'] ? 'TRUE' : 'FALSE';
             } else {
-                $value = !empty($setting['value']) ? $setting['value'] : 'none';
+                $value = $setting['value'] !== null && $setting['value'] !== '' ? $setting['value'] : 'none';
             }
             $fileContent .= $setting['export_key'] . self::SEPARATOR . $value . "\n";
         }

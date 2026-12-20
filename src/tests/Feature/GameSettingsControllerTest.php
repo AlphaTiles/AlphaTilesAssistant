@@ -82,6 +82,43 @@ class GameSettingsControllerTest extends TestCase
         ]);
     }
 
+    public function test_new_settings_save_defaults_including_space_and_zero(): void
+    {
+        $payload = $this->buildPayload('');
+        unset($payload['settings']['app_id']);
+
+        $this->actingAs($this->user)
+            ->post("/languagepack/game_settings/{$this->languagePack->id}", $payload)
+            ->assertSessionDoesntHaveErrors();
+
+        foreach ([
+            GameSettingEnum::ADDITIONAL_ATTEMPTS->value => '0',
+            GameSettingEnum::ITALY_DECK_SIZE->value => '54',
+            GameSettingEnum::WORD_SEARCH_SELECTION_METHOD->value => '2',
+            GameSettingEnum::COMBINING_TILE_BASE->value => ' ',
+            GameSettingEnum::MINIMUM_SPLASH_MILLISECONDS->value => '0',
+            GameSettingEnum::MEXICO_MEMORY_MILLISECONDS->value => '800',
+        ] as $name => $value) {
+            $this->assertDatabaseHas('game_settings', [
+                'languagepackid' => $this->languagePack->id,
+                'name' => $name,
+                'value' => $value,
+            ]);
+        }
+    }
+
+    public function test_new_settings_reject_invalid_values(): void
+    {
+        $payload = $this->buildPayload('');
+        unset($payload['settings']['app_id']);
+        $payload['settings']['italy_deck_size'] = '15';
+        $payload['settings']['word_search_selection_method'] = '3';
+
+        $this->actingAs($this->user)
+            ->post("/languagepack/game_settings/{$this->languagePack->id}", $payload)
+            ->assertSessionHasErrors(['settings.italy_deck_size', 'settings.word_search_selection_method']);
+    }
+
     private function buildPayload(string $appId): array
     {
         $settings = [];
