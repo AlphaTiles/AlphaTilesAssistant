@@ -57,7 +57,7 @@ enum GameSettingEnum: string
             self::BOLD_INITIAL_TILES => false,
             self::GOOGLE_SERVICES_JSON => '',
             self::APP_AVAILABILITY => 'In progress',
-            self::ADDITIONAL_ATTEMPTS => false,
+            self::ADDITIONAL_ATTEMPTS => '0',
             self::ITALY_DECK_SIZE => 54,
             self::WORD_SEARCH_SELECTION_METHOD => 2,
             self::COMBINING_TILE_BASE => ' ',
