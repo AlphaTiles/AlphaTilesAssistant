@@ -29,6 +29,12 @@ enum GameSettingEnum: string
     case GOOGLE_SERVICES_JSON = 'google_services_json';
     case APP_ID = 'app_id';
     case APP_AVAILABILITY = 'app_availability';
+    case ADDITIONAL_ATTEMPTS = 'additional_attempts';
+    case ITALY_DECK_SIZE = 'italy_deck_size';
+    case WORD_SEARCH_SELECTION_METHOD = 'word_search_selection_method';
+    case COMBINING_TILE_BASE = 'combining_tile_base';
+    case MINIMUM_SPLASH_MILLISECONDS = 'minimum_splash_milliseconds';
+    case MEXICO_MEMORY_MILLISECONDS = 'mexico_memory_milliseconds';
 
     public function defaultValue(): string
     {
@@ -51,6 +57,12 @@ enum GameSettingEnum: string
             self::BOLD_INITIAL_TILES => false,
             self::GOOGLE_SERVICES_JSON => '',
             self::APP_AVAILABILITY => 'In progress',
+            self::ADDITIONAL_ATTEMPTS => false,
+            self::ITALY_DECK_SIZE => 54,
+            self::WORD_SEARCH_SELECTION_METHOD => 2,
+            self::COMBINING_TILE_BASE => ' ',
+            self::MINIMUM_SPLASH_MILLISECONDS => 0,
+            self::MEXICO_MEMORY_MILLISECONDS => 800,
             default                 => '',
         };
     }
@@ -78,6 +90,12 @@ enum GameSettingEnum: string
             self::GOOGLE_SERVICES_JSON => __('Google Services JSON'),
             self::APP_ID => __('App ID'),
             self::APP_AVAILABILITY => __('App available'),
+            self::ADDITIONAL_ATTEMPTS => __('Can the player make additional attempts after an initial incorrect response?'),
+            self::ITALY_DECK_SIZE => __('Italy Deck Size (Lotería)'),
+            self::WORD_SEARCH_SELECTION_METHOD => __('Selection Method for Word Search (Myanmar)'),
+            self::COMBINING_TILE_BASE => __('Stand-in base for combining tiles'),
+            self::MINIMUM_SPLASH_MILLISECONDS => __('Minimum milliseconds on splash screen'),
+            self::MEXICO_MEMORY_MILLISECONDS => __('Mexico: View memory cards for _ milliseconds'),
         };
     }
 
@@ -132,6 +150,12 @@ enum GameSettingEnum: string
             self::CHILE_MAX_WORD_LENGTH => '14. Chile maximum word length',
             self::BOLD_NON_INITIAL_TILES => '15. In Game 001 (Romania) bold non-initial tiles when in focus? (boldNonInitialFocusTiles)',
             self::BOLD_INITIAL_TILES => '16. In Game 001 (Romania) bold initial tiles when in focus? (boldInitialFocusTiles)',
+            self::ADDITIONAL_ATTEMPTS => '17. Can the player make additional attempts after an initial incorrect response?',
+            self::ITALY_DECK_SIZE => '18. Italy Deck Size',
+            self::WORD_SEARCH_SELECTION_METHOD => '19. Selection Method for Word Search',
+            self::COMBINING_TILE_BASE => '20. Stand-in base for combining tiles',
+            self::MINIMUM_SPLASH_MILLISECONDS => '21. Minimum milliseconds on splash screen',
+            self::MEXICO_MEMORY_MILLISECONDS => '22. View memory cards for _ milliseconds',
             default => null,
         };
     }
@@ -161,6 +185,9 @@ enum GameSettingEnum: string
             self::GOOGLE_SERVICES_JSON => FieldTypeEnum::UPLOAD,
             self::APP_ID => $isAdmin ? FieldTypeEnum::INPUT : FieldTypeEnum::LABEL,
             self::APP_AVAILABILITY => FieldTypeEnum::DROPDOWN,
+            self::ADDITIONAL_ATTEMPTS => FieldTypeEnum::CHECKBOX,
+            self::ITALY_DECK_SIZE, self::MINIMUM_SPLASH_MILLISECONDS, self::MEXICO_MEMORY_MILLISECONDS => FieldTypeEnum::NUMBER,
+            self::WORD_SEARCH_SELECTION_METHOD => FieldTypeEnum::DROPDOWN,
             default                 => FieldTypeEnum::INPUT
         };
     }
@@ -195,6 +222,7 @@ enum GameSettingEnum: string
                 'Testing' => 'Testing',
                 'In progress' => 'In progress',
             ],
+            self::WORD_SEARCH_SELECTION_METHOD => ['1' => '1', '2' => '2'],
             default                 => null
         };
     }
@@ -206,4 +234,13 @@ enum GameSettingEnum: string
             default                 => null
         };
     }    
+
+    public function min(): int
+    {
+        return match ($this) {
+            self::ITALY_DECK_SIZE => 16,
+            self::MINIMUM_SPLASH_MILLISECONDS, self::MEXICO_MEMORY_MILLISECONDS => 0,
+            default => 1,
+        };
+    }
 }

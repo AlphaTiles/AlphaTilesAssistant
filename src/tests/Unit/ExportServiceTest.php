@@ -42,6 +42,20 @@ class ExportServiceTest extends TestCase
         ]);
     }
 
+    public function test_settings_export_preserves_new_defaults(): void
+    {
+        $service = new GenerateZipExportService($this->languagePack);
+        $path = $service->generateSettingsFile('aa_settings.txt', new ZipArchive(), 'testApp');
+        $content = file_get_contents($path);
+
+        $this->assertStringContainsString("17. Can the player make additional attempts after an initial incorrect response?\tFALSE\n", $content);
+        $this->assertStringContainsString("18. Italy Deck Size\t54\n", $content);
+        $this->assertStringContainsString("19. Selection Method for Word Search\t2\n", $content);
+        $this->assertStringContainsString("20. Stand-in base for combining tiles\t \n", $content);
+        $this->assertStringContainsString("21. Minimum milliseconds on splash screen\t0\n", $content);
+        $this->assertStringContainsString("22. View memory cards for _ milliseconds\t800\n", $content);
+    }
+
     public function test_space_placeholder_is_converted_to_empty_space_in_tiles_export(): void
     {
         Tile::factory()->create([

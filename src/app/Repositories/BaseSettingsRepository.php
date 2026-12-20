@@ -21,7 +21,7 @@ class BaseSettingsRepository
         $settings = [];
         $i = 0;
         foreach($this->enumClass::cases() as $setting) {
-            if(old('settings.' . $setting->value)) {
+            if(old('settings.' . $setting->value) !== null) {
                 $settingValue = old('settings.' . $setting->value);
             } else {
                 $settingValue = $setting->defaultValue();
@@ -42,6 +42,7 @@ class BaseSettingsRepository
             $settings[$i]['help_image'] = $setting->helpImage();
             $settings[$i]['help_text'] = $setting->helpText();
             $settings[$i]['max'] = $setting->max();
+            $settings[$i]['min'] = method_exists($setting, 'min') ? $setting->min() : 1;
             $i++;
         }    
         

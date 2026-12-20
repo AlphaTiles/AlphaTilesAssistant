@@ -15,5 +15,6 @@ class TrimStrings extends Middleware
         'current_password',
         'password',
         'password_confirmation',
+        'settings.combining_tile_base',
     ];
 }

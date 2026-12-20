@@ -44,6 +44,12 @@ class StoreGameSettingsRequest extends FormRequest
             'settings.share_link' => 'sometimes',
             'settings.google_services_json' => ['sometimes', 'file', 'max:256', new GoogleServicesJson],
             'settings.app_id' => $appIdRules,
+            'settings.additional_attempts' => 'sometimes|boolean',
+            'settings.italy_deck_size' => 'required|integer|min:16',
+            'settings.word_search_selection_method' => 'required|in:1,2',
+            'settings.combining_tile_base' => 'present|string',
+            'settings.minimum_splash_milliseconds' => 'required|integer|min:0',
+            'settings.mexico_memory_milliseconds' => 'required|integer|min:0',
             'settings.' . GameSettingEnum::APP_AVAILABILITY->value => 'required|in:App available,Testing,In progress',
             'btnNext' => 'sometimes',
         ] + $requiredSettings;
