@@ -370,7 +370,7 @@ class ExportSheetService
         $sheetAndRange = $this->getSheetAndRange($sheetName, $values, count($items));            
         $i = 1;        
         foreach($items as $item) {
-            $file1 = $item->file ? basename($item->file->name) : 'X';   
+            $file1 = $item->file ? 'syllable_' . str_pad($item->id, 3, '0', STR_PAD_LEFT) . '.mp3' : 'X';
             if($item->file) {
                 $this->saveFileToDrive($item->file, $folderId, 'syllable audio', $file1);
             }            
@@ -621,7 +621,7 @@ $this->clearAndAddValuesToSheet($spreadsheetId, $sheetAndRange, $values);
 
         $i = 1;     
         foreach($items as $item) {
-            $file1 = $item->file ? basename($item->file->name) : 'X';   
+            $file1 = $item->file ? 'game_' . str_pad($item->id, 3, '0', STR_PAD_LEFT) . '.mp3' : 'X';
             if($item->file) {
                 $this->saveFileToDrive($item->file, $folderId, 'game audio', $file1);
             }            

@@ -43,11 +43,12 @@ class BaseItemController extends Controller
                 $nr = $i > 1 ? $i : '';  
                 $fileField = "file{$nr}_id";
                 if($item->$fileField) {
-                    $fileName = "{$this->fileKeyname}_" .  str_pad($id, 3, '0', STR_PAD_LEFT) . "_{$i}.mp3";
+                    $file = File::find($item->$fileField);
+                    $fileName = $file ? basename($file->file_path) : "{$this->fileKeyname}_" . str_pad($id, 3, '0', STR_PAD_LEFT) . "_{$i}.mp3";
                     $filePath = "languagepacks/{$languagePack->id}/res/raw/{$fileName}";    
                     if (Storage::disk('public')->exists($filePath)) {                        
                         Storage::disk('public')->delete($filePath);                                          
-                        File::find($item->$fileField)->delete();
+                        $file?->delete();
                     }      
                 }              
             }

@@ -21,7 +21,8 @@ class FileUploadService
             ["{$itemType}s.*.{$fileField}" => $fileRules]
         );                        
         if($fileValdidation->passes()){
-            $newFileName = "{$itemType}_" .  str_pad($item['id'], 3, '0', STR_PAD_LEFT) . '_' . $fileNr . '.' . $extension;
+            $suffix = in_array($itemType, ['game', 'syllable'], true) && $fileNr === 1 ? '' : '_' . $fileNr;
+            $newFileName = "{$itemType}_" . str_pad($item['id'], 3, '0', STR_PAD_LEFT) . $suffix . '.' . $extension;
             $languagePackPath = "languagepacks/{$item['languagepackid']}/res/raw";
             $filePath = $item[$fileField]->storeAs($languagePackPath, $newFileName, 'public');
             $fileModel->name = $item[$fileField]->getClientOriginalName();
