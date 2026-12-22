@@ -40,6 +40,11 @@ class ZipImageMemoryTest extends TestCase
             $method = new \ReflectionMethod($service, 'createAndAddResizedImage');
             $method->setAccessible(true);
             $method->invoke($service, $imagePath, $zip, 'testapp');
+            // A second word using the same image should reuse the resized file.
+            $replacement = imagecreatetruecolor(10, 10);
+            imagepng($replacement, $imagePath);
+            imagedestroy($replacement);
+            $method->invoke($service, $imagePath, $zip, 'testapp');
             $this->assertSame($limit, ini_get('memory_limit'));
             $this->assertTrue($zip->close());
             $this->assertSame([512, 307], array_slice(getimagesize($resizedPath), 0, 2));

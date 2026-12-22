@@ -32,6 +32,8 @@ class GenerateZipExportService
     protected LanguagePack $languagePack;
     public const SEPARATOR = "\t";
     private const MAX_IMAGE_DIMENSION = 512;
+    private const MIN_EXPORT_EXECUTION_TIME = 300;
+    private array $resizedImages = [];
 
     public function __construct(LanguagePack $languagePack, ?string $tempDir = null)
     {
@@ -43,6 +45,23 @@ class GenerateZipExportService
     }
 
     public function handle(): string
+    {
+        $originalExecutionTime = (int) ini_get('max_execution_time');
+        $extendExecutionTime = $originalExecutionTime > 0 && $originalExecutionTime < self::MIN_EXPORT_EXECUTION_TIME;
+        if ($extendExecutionTime) {
+            set_time_limit(self::MIN_EXPORT_EXECUTION_TIME);
+        }
+
+        try {
+            return $this->generateZip();
+        } finally {
+            if ($extendExecutionTime) {
+                set_time_limit($originalExecutionTime);
+            }
+        }
+    }
+
+    private function generateZip(): string
     {
         $gameSettingsRepositoryClass = GameSettingsRepository::class;
         $appId = app($gameSettingsRepositoryClass)->getAppId($this->languagePack->id);
@@ -140,6 +159,7 @@ class GenerateZipExportService
     public function generateResourcesFile(string $fileName, ZipArchive $zip, string $zipFileName): string
     {
         $items = Resource::where('languagepackid', $this->languagePack->id)
+            ->with('file')
             ->orderBy('name')
             ->get();
         $fileContent = "Name\tLink\tImage\n";
@@ -209,6 +229,7 @@ class GenerateZipExportService
     public function generateTilesFile(string $tilesFileName, ZipArchive $zip, string $zipFileName): string
     {
         $tiles = Tile::where('languagepackid', $this->languagePack->id)
+            ->with(['file', 'file2', 'file3'])
             ->orderByConfig($this->languagePack, 'tile_orderby')
             ->get();
         $fileContent = "tiles\tOr1\tOr2\tOr3\tType\tAudioName\tUpper\t" .
@@ -257,7 +278,6 @@ class GenerateZipExportService
 
         foreach ($tiles as $tile) {
             $this->saveFile(1, $tile, $zip, $zipFileName);
-            $this->saveFile(2, $tile, $zip, $zipFileName);
             $this->saveFile(3, $tile, $zip, $zipFileName);
         }
 
@@ -266,7 +286,9 @@ class GenerateZipExportService
 
     public function generateWordlistFile(string $wordlistFileName, ZipArchive $zip, string $zipFileName): string
     {
+        $this->resizedImages = [];
         $words = Word::where('languagepackid', $this->languagePack->id)
+            ->with(['audioFile', 'imageFile'])
             ->orderByConfig($this->languagePack, 'word_orderby')
             ->get();
         $localLangName = LanguageSetting::where('languagepackid', $this->languagePack->id)
@@ -342,6 +364,7 @@ class GenerateZipExportService
     public function generateSyllablesFile(string $syllablesFileName, ZipArchive $zip, string $zipFileName): string
     {
         $items = Syllable::where('languagepackid', $this->languagePack->id)
+            ->with('file')
             ->orderBy('value')
             ->get();
         $fileContent = "Syllable\tOr1\tOr2\tOr3\tType\tSyllableAudioName\tDuration\t" .
@@ -378,6 +401,7 @@ class GenerateZipExportService
 public function generateGamesFile(string $fileName, ZipArchive $zip, string $zipFileName): string
     {
         $items = Game::where('languagepackid', $this->languagePack->id)
+            ->with('file')
             ->orderBy('order')
             ->get();
         $fileContent = "Door\tCountry\tChallengeLevel\tColor\tInstructionAudio\tAudioDuration\tSyllOrTile\t" .
@@ -475,6 +499,9 @@ public function generateGamesFile(string $fileName, ZipArchive $zip, string $zip
 
         $pathInfo = pathinfo($file);
         $newFilename = $pathInfo['filename'] . '_2.' . $pathInfo['extension'];
+        if (isset($this->resizedImages[$newFilename])) {
+            return;
+        }
         $tempFilePath = "{$this->tempDir}/{$newFilename}";
         $imageInfo = getimagesize($fullPath);
         if ($imageInfo === false) {
@@ -488,7 +515,9 @@ public function generateGamesFile(string $fileName, ZipArchive $zip, string $zip
             return;
         }
 
-        $zip->addFile($tempFilePath, "{$zipFileName}/res/drawable/{$newFilename}");
+        if ($zip->addFile($tempFilePath, "{$zipFileName}/res/drawable/{$newFilename}")) {
+            $this->resizedImages[$newFilename] = true;
+        }
     }
 
     private function resizeImage(string $sourcePath, string $destinationPath, array $imageInfo): bool
