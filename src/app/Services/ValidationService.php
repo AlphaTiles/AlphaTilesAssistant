@@ -58,6 +58,10 @@ class ValidationService
             $errors = $this->checkAudioFilesMissing($errors, new Tile(), ErrorTypeEnum::MISSING_TILE_AUDIO_FILE);
         }
 
+        if (empty($tab) || $tab === TabEnum::GAME_SETTINGS) {
+            $errors = $this->checkShareHasTwoRows($errors);
+        }
+
         if(empty($tab)) {
             $errors = $this->checkTileUsage($errors);
             $errors = $this->checkKeyExistsInWords($errors);
@@ -66,6 +70,23 @@ class ValidationService
         $groupedErrors = collect($errors)->sortBy('tab')->groupBy('type');
 
         return $groupedErrors->toArray();
+    }
+
+    private function checkShareHasTwoRows(array $errors): array
+    {
+        $shareLink = GameSetting::where('languagepackid', $this->languagePack->id)
+            ->where('name', GameSettingEnum::SHARE_LINK->value)
+            ->value('value') ?? GameSettingEnum::SHARE_LINK->defaultValue();
+
+        if (trim($shareLink) === '') {
+            $errors[] = [
+                'value' => 'Add a Share link in Game Settings.',
+                'type' => ErrorTypeEnum::SHARE_TOO_FEW_ROWS,
+                'tab' => ErrorTypeEnum::SHARE_TOO_FEW_ROWS->tab()->name(),
+            ];
+        }
+
+        return $errors;
     }
 
     private function checkKeyboardHasKeys(array $errors): array

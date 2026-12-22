@@ -9,6 +9,10 @@ use App\Models\Word;
 use App\Models\Syllable;
 use Illuminate\Support\Arr;
 use App\Enums\ErrorTypeEnum;
+use App\Enums\ErrorLevelEnum;
+use App\Enums\GameSettingEnum;
+use App\Enums\TabEnum;
+use App\Models\GameSetting;
 use App\Models\LanguagePack;
 use App\Services\CountTilesService;
 use App\Services\ParseWordsIntoTilesService;
@@ -18,6 +22,24 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 class ValidationServiceTest extends TestCase
 {
+    public function test_share_requires_a_second_row_and_is_critical(): void
+    {
+        $type = ErrorTypeEnum::SHARE_TOO_FEW_ROWS;
+        $errors = $this->validationService->handle(TabEnum::GAME_SETTINGS);
+        $this->assertArrayHasKey($type->value, $errors);
+        $this->assertSame(ErrorLevelEnum::CRITICAL, $type->level());
+        $this->assertSame(TabEnum::GAME_SETTINGS->name(), $errors[$type->value][0]['tab']);
+
+        $setting = GameSetting::create([
+            'languagepackid' => $this->languagePack->id,
+            'name' => GameSettingEnum::SHARE_LINK->value,
+            'value' => '   ',
+        ]);
+        $this->assertArrayHasKey($type->value, $this->validationService->handle(TabEnum::GAME_SETTINGS));
+
+        $setting->update(['value' => 'https://example.com']);
+        $this->assertArrayNotHasKey($type->value, $this->validationService->handle(TabEnum::GAME_SETTINGS));
+    }
     private LanguagePack $languagePack;
     private ValidationService $validationService;
 

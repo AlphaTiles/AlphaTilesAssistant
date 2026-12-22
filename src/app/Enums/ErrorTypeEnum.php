@@ -24,6 +24,7 @@ enum ErrorTypeEnum: string
     case PARSE_WORD_INTO_TILES         = 'parse_word_into_tiles';
     case PARSE_WORD_INTO_KEYS          = 'parse_word_into_keys';
     case MISSING_APP_ID                 = 'missing_app_id';
+    case SHARE_TOO_FEW_ROWS            = 'share_too_few_rows';
 
     public function label(): string
     {
@@ -46,6 +47,7 @@ enum ErrorTypeEnum: string
             self::PARSE_WORD_INTO_TILES   => __('Words could not be parsed into tiles'),
             self::PARSE_WORD_INTO_KEYS    => __('Words could not be parsed into keys'),
             self::MISSING_APP_ID          => __('The App ID is missing from the game settings. Please upload a valid google-services.json file under "Game Settings" to extract the App ID.'),
+            self::SHARE_TOO_FEW_ROWS => __('The share tab must have at least 2 rows. Add a Share link in Game Settings.'),
         };
     }
 
@@ -70,6 +72,7 @@ enum ErrorTypeEnum: string
             self::PARSE_WORD_INTO_TILES => TabEnum::WORD,
             self::PARSE_WORD_INTO_KEYS => TabEnum::WORD,
             self::MISSING_APP_ID => TabEnum::GAME_SETTINGS,
+            self::SHARE_TOO_FEW_ROWS => TabEnum::GAME_SETTINGS,
         };
     }
 
@@ -77,6 +80,7 @@ enum ErrorTypeEnum: string
     {
         return match($this) {
             self::NO_KEYBOARD_KEYS => false,
+            self::SHARE_TOO_FEW_ROWS => false,
             self::KEY_NOT_USED_IN_WORDS => false,
             self::TILE_USAGE => false,
             self::PARSE_WORD_INTO_TILES => false,
@@ -89,6 +93,7 @@ enum ErrorTypeEnum: string
     {
         return match ($this) {
             self::NO_KEYBOARD_KEYS,
+            self::SHARE_TOO_FEW_ROWS,
             self::MISSING_WORD_AUDIO_FILE,
             self::MISSING_WORD_IMAGE_FILE,
             self::MISSING_SYLLABLE_AUDIO_FILE,
