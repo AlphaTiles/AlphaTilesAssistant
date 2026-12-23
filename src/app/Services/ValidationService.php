@@ -8,15 +8,18 @@ use App\Enums\TabEnum;
 use App\Enums\ErrorTypeEnum;
 use App\Enums\GameSettingEnum;
 use App\Models\GameSetting;
+use App\Models\Game;
 use App\Models\Key;
 use App\Models\LanguagePack;
 use App\Models\Syllable;
 use Google\Service\Vision\Symbol;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class ValidationService
 {
     const NUM_TIMES_TILES_WANTED_IN_WORDS = 5;
+    public const MAX_GAME_AUDIO_BYTES = 300_000;
 
     protected LanguagePack $languagePack;
 
@@ -62,6 +65,10 @@ class ValidationService
             $errors = $this->checkShareHasTwoRows($errors);
         }
 
+        if (empty($tab) || $tab === TabEnum::GAME) {
+            $errors = $this->checkGameAudioSize($errors);
+        }
+
         if(empty($tab)) {
             $errors = $this->checkTileUsage($errors);
             $errors = $this->checkKeyExistsInWords($errors);
@@ -70,6 +77,30 @@ class ValidationService
         $groupedErrors = collect($errors)->sortBy('tab')->groupBy('type');
 
         return $groupedErrors->toArray();
+    }
+
+    private function checkGameAudioSize(array $errors): array
+    {
+        $disk = Storage::disk('public');
+        $games = Game::with('file')->where('languagepackid', $this->languagePack->id)
+            ->whereNotNull('file_id')->get();
+
+        foreach ($games as $game) {
+            if (!$game->file || !$game->file->file_path) {
+                continue;
+            }
+            $path = preg_replace('#^/?storage/(?:public/)?#', '', $game->file->file_path);
+            if ($disk->exists($path) && $disk->size($path) > self::MAX_GAME_AUDIO_BYTES) {
+                $errors[] = [
+                    'value' => ($game->friendly_name ?: $game->country . ' ' . $game->level)
+                        . ' — ' . basename($path),
+                    'type' => ErrorTypeEnum::LARGE_GAME_AUDIO,
+                    'tab' => ErrorTypeEnum::LARGE_GAME_AUDIO->tab()->name(),
+                ];
+            }
+        }
+
+        return $errors;
     }
 
     private function checkShareHasTwoRows(array $errors): array

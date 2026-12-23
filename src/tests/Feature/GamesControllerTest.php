@@ -427,7 +427,7 @@ class GamesControllerTest extends TestCase
             'include' => true,
             'color' => 1,
         ]);
-        $fileName = 'game_' . str_pad($game->id, 3, '0', STR_PAD_LEFT) . '_1.mp3';
+        $fileName = 'game_' . str_pad($game->id, 3, '0', STR_PAD_LEFT) . '.mp3';
         $filePath = "languagepacks/{$this->languagePack->id}/res/raw/{$fileName}";
 
         $response = $this->actingAs($this->user)
@@ -453,5 +453,29 @@ class GamesControllerTest extends TestCase
             'file_path' => "/storage/{$filePath}",
         ]);
         Storage::disk('public')->assertExists($filePath);
+    }
+
+    /** @test */
+    public function oversized_instruction_audio_is_rejected_without_replacing_existing_audio(): void
+    {
+        Storage::fake('public');
+        $game = Game::factory()->create(['languagepackid' => $this->languagePack->id, 'include' => true]);
+        $path = 'languagepacks/' . $this->languagePack->id . '/res/raw/game_' . str_pad($game->id, 3, '0', STR_PAD_LEFT) . '.mp3';
+        Storage::disk('public')->put($path, 'existing audio');
+        $upload = UploadedFile::fake()->create('instructions.mp3', 0, 'audio/mpeg');
+        $upload->sizeToReport = 300001;
+
+        $response = $this->actingAs($this->user)->patch($this->url(), [
+            'items' => [[
+                'id' => $game->id,
+                'languagepackid' => $this->languagePack->id,
+                'color' => 1,
+                'include' => '1',
+                'file' => $upload,
+            ]],
+        ]);
+
+        $response->assertSessionHasErrors('items.0.file');
+        $this->assertSame('existing audio', Storage::disk('public')->get($path));
     }
 }

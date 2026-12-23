@@ -4,6 +4,7 @@ namespace Tests\Unit;
 use App\Models\Key;
 use Tests\TestCase;
 use App\Models\File;
+use App\Models\Game;
 use App\Models\Tile;
 use App\Models\Word;
 use App\Models\Syllable;
@@ -18,10 +19,30 @@ use App\Services\CountTilesService;
 use App\Services\ParseWordsIntoTilesService;
 use App\Services\ValidationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 
 
 class ValidationServiceTest extends TestCase
 {
+    public function test_game_audio_size_warning_checks_existing_files_in_this_language_pack(): void
+    {
+        Storage::fake('public');
+        $largePath = 'languagepacks/' . $this->languagePack->id . '/res/raw/game_large.mp3';
+        $smallPath = 'languagepacks/' . $this->languagePack->id . '/res/raw/game_small.mp3';
+        Storage::disk('public')->put($largePath, str_repeat('a', 300001));
+        Storage::disk('public')->put($smallPath, str_repeat('a', 300000));
+        $large = File::create(['name' => 'large.mp3', 'file_path' => '/storage/' . $largePath]);
+        $small = File::create(['name' => 'small.mp3', 'file_path' => '/storage/' . $smallPath]);
+        Game::factory()->create(['languagepackid' => $this->languagePack->id, 'file_id' => $large->id]);
+        Game::factory()->create(['languagepackid' => $this->languagePack->id, 'file_id' => $small->id]);
+
+        $type = ErrorTypeEnum::LARGE_GAME_AUDIO;
+        $errors = $this->validationService->handle(TabEnum::GAME);
+        $this->assertSame(ErrorLevelEnum::WARNING, $type->level());
+        $this->assertCount(1, $errors[$type->value]);
+        $this->assertStringContainsString('game_large.mp3', $errors[$type->value][0]['value']);
+    }
+
     public function test_share_requires_a_second_row_and_is_critical(): void
     {
         $type = ErrorTypeEnum::SHARE_TOO_FEW_ROWS;
