@@ -5,6 +5,8 @@ use App\Models\Key;
 use Tests\TestCase;
 use App\Models\File;
 use App\Models\Game;
+use App\Models\Resource;
+use App\Enums\FileTypeEnum;
 use App\Models\Tile;
 use App\Models\Word;
 use App\Models\Syllable;
@@ -24,6 +26,40 @@ use Illuminate\Support\Facades\Storage;
 
 class ValidationServiceTest extends TestCase
 {
+    public function test_existing_oversized_media_is_reported_for_each_tab(): void
+    {
+        Storage::fake('public');
+        $makeFile = function (string $name, int $size, ?string $type = null): File {
+            $path = "languagepacks/{$this->languagePack->id}/res/raw/{$name}";
+            Storage::disk('public')->put($path, str_repeat('x', $size));
+            $file = new File(['name' => $name, 'file_path' => '/storage/' . $path]);
+            $file->type = $type;
+            $file->save();
+            return $file;
+        };
+
+        $audio = $makeFile('word.mp3', 50001, FileTypeEnum::AUDIO->value);
+        $image = $makeFile('word.png', 300001, FileTypeEnum::IMAGE->value);
+        Word::factory()->create(['languagepackid' => $this->languagePack->id, 'audiofile_id' => $audio->id, 'imagefile_id' => $image->id]);
+        $tileAudio = $makeFile('tile.mp3', 50001);
+        Tile::factory()->create(['languagepackid' => $this->languagePack->id, 'file2_id' => $tileAudio->id]);
+        Syllable::factory()->create(['languagepackid' => $this->languagePack->id, 'file_id' => $tileAudio->id]);
+        $resourceImage = $makeFile('resource.png', 300001);
+        Resource::create(['languagepackid' => $this->languagePack->id, 'name' => 'resource', 'link' => 'https://example.com', 'file_id' => $resourceImage->id]);
+
+        foreach ([
+            [TabEnum::WORD, ErrorTypeEnum::LARGE_WORD_AUDIO, 'word.mp3'],
+            [TabEnum::WORD, ErrorTypeEnum::LARGE_WORD_IMAGE, 'word.png'],
+            [TabEnum::TILE, ErrorTypeEnum::LARGE_TILE_AUDIO, 'tile.mp3'],
+            [TabEnum::SYLLABLE, ErrorTypeEnum::LARGE_SYLLABLE_AUDIO, 'tile.mp3'],
+            [TabEnum::RESOURCE, ErrorTypeEnum::LARGE_RESOURCE_IMAGE, 'resource.png'],
+        ] as [$tab, $type, $filename]) {
+            $errors = $this->validationService->handle($tab);
+            $this->assertSame(ErrorLevelEnum::WARNING, $type->level());
+            $this->assertStringContainsString($filename, $errors[$type->value][0]['value']);
+        }
+    }
+
     public function test_game_audio_size_warning_checks_existing_files_in_this_language_pack(): void
     {
         Storage::fake('public');

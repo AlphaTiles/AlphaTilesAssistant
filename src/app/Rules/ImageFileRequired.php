@@ -5,6 +5,7 @@ namespace App\Rules;
 use Illuminate\Http\Request;
 use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Support\Facades\Log;
+use App\Services\ValidationService;
 
 class ImageFileRequired implements Rule
 {
@@ -45,9 +46,9 @@ class ImageFileRequired implements Rule
                 return false;
             }
 
-            $fileSizeInKB = $value->getSize() / 1024;
+            $fileSize = $value->getSize();
             //if file is too big to be uploaded, it will return as size 0
-            if($fileSizeInKB === 0 || $fileSizeInKB > 256) {
+            if($fileSize === 0 || $fileSize > ValidationService::MAX_IMAGE_BYTES) {
                 return false;
             }    
 
@@ -88,11 +89,11 @@ class ImageFileRequired implements Rule
         }
 
         if(!is_array($this->file)) {
-            $fileSizeInKB = $this->file->getSize() / 1024;
+            $fileSize = $this->file->getSize();
             if(!$this->hasSupportedImageExtension($this->file)) {
                 $errorMessage = "The image file for {$word} must be a png or jpg file.";
-            } elseif($fileSizeInKB === 0 || $fileSizeInKB > 256) {
-                $errorMessage = "The file size must be no bigger than 256kb.";
+            } elseif($fileSize === 0 || $fileSize > ValidationService::MAX_IMAGE_BYTES) {
+                $errorMessage = "The image file for {$word} must be no larger than 300 KB (300,000 bytes).";
             }
             elseif(!$this->isValidDimensions()) {
                 $errorMessage = "The dimensions of the image file have to be {$this->validImageDimensionInKb}x{$this->validImageDimensionInKb}px.";

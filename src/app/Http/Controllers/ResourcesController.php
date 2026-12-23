@@ -8,6 +8,8 @@ use Illuminate\Http\Request;
 use App\Rules\CustomRequired;
 use Illuminate\Support\Facades\DB;
 use App\Services\FileUploadService;
+use App\Services\ValidationService;
+use App\Enums\TabEnum;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Validator;
@@ -44,6 +46,7 @@ class ResourcesController extends BaseItemController
             'completedSteps' => ['lang_info', 'tiles', 'wordlist', 'keyboard', 'syllables', 'resources'],
             'languagePack' => $languagePack,
             'items' => $items,
+            'validationErrors' => (new ValidationService($languagePack))->handle(TabEnum::RESOURCE),
             'pagination' => $items->links()
         ]);
     }
@@ -72,8 +75,8 @@ class ResourcesController extends BaseItemController
     {
         $items = $request->all()['items'];        
                
-        $fileRules = 'mimes:png|max:512';
-        $customErrorMessage = "The file upload failed. Please verify that the files are of type png and the file size is not bigger than 512kb.";
+        $fileRules = 'mimes:png|max:' . (ValidationService::MAX_IMAGE_BYTES / 1024);
+        $customErrorMessage = 'The file upload failed. Please upload a PNG no larger than 300 KB (300,000 bytes).';
         $validator = Validator::make(
             $request->all(), 
             [
@@ -91,6 +94,10 @@ class ResourcesController extends BaseItemController
                 'items.*.file' => $customErrorMessage,
             ]
         );
+
+        if ($validator->fails()) {
+            return Redirect::back()->withErrors($validator)->withInput();
+        }
 
         DB::transaction(function() use($items, $fileRules, $languagePack) {
             $fileUploadService = app(FileUploadService::class);
@@ -114,10 +121,6 @@ class ResourcesController extends BaseItemController
             }
         });
 
-        if($validator->fails()){
-            return Redirect::back()->withErrors($validator)->withInput();
-        }
-        
         session()->flash('success', 'Records updated successfully');
 
         $itemCollection = $this->model::where('languagepackid', $languagePack->id)->with(['file'])->paginate(config('pagination.default'));
@@ -126,6 +129,7 @@ class ResourcesController extends BaseItemController
             'completedSteps' => ['lang_info', 'tiles', 'wordlist', 'keyboard', 'syllables', 'resources'],
             'languagePack' => $languagePack,
             'items' => $itemCollection,
+            'validationErrors' => (new ValidationService($languagePack))->handle(TabEnum::RESOURCE),
             'pagination' => $itemCollection->links()
         ]);
 

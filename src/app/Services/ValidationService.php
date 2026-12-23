@@ -12,6 +12,7 @@ use App\Models\Game;
 use App\Models\Key;
 use App\Models\LanguagePack;
 use App\Models\Syllable;
+use App\Models\Resource;
 use Google\Service\Vision\Symbol;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
@@ -20,6 +21,8 @@ class ValidationService
 {
     const NUM_TIMES_TILES_WANTED_IN_WORDS = 5;
     public const MAX_GAME_AUDIO_BYTES = 300_000;
+    public const MAX_AUDIO_BYTES = 50_000;
+    public const MAX_IMAGE_BYTES = 300_000;
 
     protected LanguagePack $languagePack;
 
@@ -40,6 +43,7 @@ class ValidationService
             $errors = $this->checkDuplicates($errors, new Word(), ErrorTypeEnum::DUPLICATE_WORD);     
             $errors = $this->checkParsingWordsIntoTiles($errors);
             $errors = $this->checkParsingWordsIntoKeys($errors);
+            $errors = $this->checkFileSizes($errors, Word::class, ['audioFile' => [self::MAX_AUDIO_BYTES, ErrorTypeEnum::LARGE_WORD_AUDIO], 'imageFile' => [self::MAX_IMAGE_BYTES, ErrorTypeEnum::LARGE_WORD_IMAGE]]);
         }
 
         if(empty($tab) || $tab === TabEnum::KEY) {
@@ -52,6 +56,7 @@ class ValidationService
             $errors = $this->checkDuplicates($errors, new Syllable(), ErrorTypeEnum::DUPLICATE_SYLLABLE);
             $errors = $this->checkDistractors($errors, new Syllable(), ErrorTypeEnum::EMPTY_DISTRACTOR_SYLLABLE);
             $errors = $this->checkAudioFilesMissing($errors, new Syllable(), ErrorTypeEnum::MISSING_TILE_AUDIO_FILE);            
+            $errors = $this->checkFileSizes($errors, Syllable::class, ['file' => [self::MAX_AUDIO_BYTES, ErrorTypeEnum::LARGE_SYLLABLE_AUDIO]]);
         }
 
         if(empty($tab) || $tab === TabEnum::TILE) {
@@ -59,6 +64,7 @@ class ValidationService
             $errors = $this->checkDistractors($errors, new Tile(), ErrorTypeEnum::EMPTY_DISTRACTOR_TILE);
             $errors = $this->checkTypes($errors, new Tile(), ErrorTypeEnum::EMPTY_TYPE_TILE);
             $errors = $this->checkAudioFilesMissing($errors, new Tile(), ErrorTypeEnum::MISSING_TILE_AUDIO_FILE);
+            $errors = $this->checkFileSizes($errors, Tile::class, array_fill_keys(['file', 'file2', 'file3'], [self::MAX_AUDIO_BYTES, ErrorTypeEnum::LARGE_TILE_AUDIO]));
         }
 
         if (empty($tab) || $tab === TabEnum::GAME_SETTINGS) {
@@ -69,6 +75,10 @@ class ValidationService
             $errors = $this->checkGameAudioSize($errors);
         }
 
+        if (empty($tab) || $tab === TabEnum::RESOURCE) {
+            $errors = $this->checkFileSizes($errors, Resource::class, ['file' => [self::MAX_IMAGE_BYTES, ErrorTypeEnum::LARGE_RESOURCE_IMAGE]]);
+        }
+
         if(empty($tab)) {
             $errors = $this->checkTileUsage($errors);
             $errors = $this->checkKeyExistsInWords($errors);
@@ -77,6 +87,29 @@ class ValidationService
         $groupedErrors = collect($errors)->sortBy('tab')->groupBy('type');
 
         return $groupedErrors->toArray();
+    }
+
+    private function checkFileSizes(array $errors, string $model, array $relations): array
+    {
+        $disk = Storage::disk('public');
+        $items = $model::with(array_keys($relations))->where('languagepackid', $this->languagePack->id)->get();
+        foreach ($items as $item) {
+            foreach ($relations as $relation => [$limit, $type]) {
+                $file = $item->{$relation};
+                if (!$file || !$file->file_path) {
+                    continue;
+                }
+                $path = preg_replace('#^/?storage/(?:public/)?#', '', $file->file_path);
+                if ($disk->exists($path) && $disk->size($path) > $limit) {
+                    $errors[] = [
+                        'value' => ($item->value ?? $item->name ?? (string) $item->id) . ' — ' . basename($path),
+                        'type' => $type,
+                        'tab' => $type->tab()->name(),
+                    ];
+                }
+            }
+        }
+        return $errors;
     }
 
     private function checkGameAudioSize(array $errors): array

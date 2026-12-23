@@ -10,6 +10,7 @@ enum TabEnum: string
     case WORD       = 'word';
     case GAME_SETTINGS = 'game_settings';
     case GAME      = 'game';
+    case RESOURCE  = 'resource';
 
     public function name(): string
     {
@@ -20,6 +21,7 @@ enum TabEnum: string
             self::WORD => 'word',   
             self::GAME_SETTINGS => 'game settings',   
             self::GAME => 'game',      
+            self::RESOURCE => 'resource',
         };
     }
 
@@ -32,6 +34,7 @@ enum TabEnum: string
             self::WORD => 'wordlist',  
             self::GAME_SETTINGS => 'game_settings',  
             self::GAME => 'games',        
+            self::RESOURCE => 'resources',
         };
     }
 

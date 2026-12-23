@@ -26,6 +26,11 @@ enum ErrorTypeEnum: string
     case MISSING_APP_ID                 = 'missing_app_id';
     case SHARE_TOO_FEW_ROWS            = 'share_too_few_rows';
     case LARGE_GAME_AUDIO = 'large_game_audio';
+    case LARGE_WORD_AUDIO = 'large_word_audio';
+    case LARGE_WORD_IMAGE = 'large_word_image';
+    case LARGE_TILE_AUDIO = 'large_tile_audio';
+    case LARGE_SYLLABLE_AUDIO = 'large_syllable_audio';
+    case LARGE_RESOURCE_IMAGE = 'large_resource_image';
 
     public function label(): string
     {
@@ -50,6 +55,8 @@ enum ErrorTypeEnum: string
             self::MISSING_APP_ID          => __('The App ID is missing from the game settings. Please upload a valid google-services.json file under "Game Settings" to extract the App ID.'),
             self::SHARE_TOO_FEW_ROWS => __('The share tab must have at least 2 rows. Add a Share link in Game Settings.'),
             self::LARGE_GAME_AUDIO => __('Instruction audio files must be no larger than 300 KB. Upload a smaller replacement.'),
+            self::LARGE_WORD_AUDIO, self::LARGE_TILE_AUDIO, self::LARGE_SYLLABLE_AUDIO => __('Audio files must be no larger than 50 KB. Upload a smaller replacement.'),
+            self::LARGE_WORD_IMAGE, self::LARGE_RESOURCE_IMAGE => __('Image files must be no larger than 300 KB. Upload a smaller replacement.'),
         };
     }
 
@@ -76,6 +83,10 @@ enum ErrorTypeEnum: string
             self::MISSING_APP_ID => TabEnum::GAME_SETTINGS,
             self::SHARE_TOO_FEW_ROWS => TabEnum::GAME_SETTINGS,
             self::LARGE_GAME_AUDIO => TabEnum::GAME,
+            self::LARGE_WORD_AUDIO, self::LARGE_WORD_IMAGE => TabEnum::WORD,
+            self::LARGE_TILE_AUDIO => TabEnum::TILE,
+            self::LARGE_SYLLABLE_AUDIO => TabEnum::SYLLABLE,
+            self::LARGE_RESOURCE_IMAGE => TabEnum::RESOURCE,
         };
     }
 
@@ -89,6 +100,8 @@ enum ErrorTypeEnum: string
             self::PARSE_WORD_INTO_TILES => false,
             self::PARSE_WORD_INTO_KEYS => false,
             self::LARGE_GAME_AUDIO => false,
+            self::LARGE_WORD_AUDIO, self::LARGE_WORD_IMAGE, self::LARGE_TILE_AUDIO,
+            self::LARGE_SYLLABLE_AUDIO, self::LARGE_RESOURCE_IMAGE => false,
             default => true,
         };
     }
@@ -115,6 +128,11 @@ enum ErrorTypeEnum: string
             self::KEY_NOT_USED_IN_WORDS,
             self::PARSE_WORD_INTO_KEYS,
             self::LARGE_GAME_AUDIO,
+            self::LARGE_WORD_AUDIO,
+            self::LARGE_WORD_IMAGE,
+            self::LARGE_TILE_AUDIO,
+            self::LARGE_SYLLABLE_AUDIO,
+            self::LARGE_RESOURCE_IMAGE,
             self::MISSING_APP_ID => ErrorLevelEnum::WARNING,
 
             self::TILE_USAGE => ErrorLevelEnum::RECOMMENDATION,
