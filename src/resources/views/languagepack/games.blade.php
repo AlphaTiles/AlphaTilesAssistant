@@ -158,7 +158,8 @@ $tabEnum = TabEnum::GAME;
 							$color = old('items.' . $key . '.color') ?? $item->color;
 						@endphp
 						<x-select-color :key="$key" :color="$color" :error-keys="$errorKeys ?? null" />
-					<td class="max-w-sm>
+					</td>
+					<td class="max-w-sm">
 						<x-select-file
 						:nr="1"
 						:key=$key
