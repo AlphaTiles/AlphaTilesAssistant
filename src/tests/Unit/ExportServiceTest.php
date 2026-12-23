@@ -190,9 +190,9 @@ class ExportServiceTest extends TestCase
 
     public function test_notes_are_written_to_the_zip_export_with_defaults_for_missing_timestamps(): void
     {
-        Note::create([
+        $note = Note::create([
             'languagepackid' => $this->languagePack->id,
-            'text' => 'first note',
+            'text' => "first\r\nline\nnext\rlast\tpart",
         ]);
         Note::create([
             'languagepackid' => $this->languagePack->id,
@@ -209,7 +209,9 @@ class ExportServiceTest extends TestCase
 
         $firstColumns = explode("\t", $lines[1]);
         $this->assertEquals('1', $firstColumns[0]);
-        $this->assertEquals('first note', $firstColumns[1]);
+        $this->assertEquals('first line next last part', $firstColumns[1]);
+        $this->assertCount(4, $firstColumns);
+        $this->assertSame("first\r\nline\nnext\rlast\tpart", $note->fresh()->text);
         $this->assertNotEmpty($firstColumns[2]); // created_at defaulted
         $this->assertNotEmpty($firstColumns[3]); // updated_at defaulted
 
