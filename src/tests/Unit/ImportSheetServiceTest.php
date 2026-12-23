@@ -6,7 +6,10 @@ use App\Models\Game;
 use App\Models\Syllable;
 use App\Models\LanguagePack;
 use App\Services\ImportSheetService;
+use App\Services\GoogleService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Mockery;
 use ReflectionMethod;
 use Tests\TestCase;
 
@@ -334,6 +337,70 @@ class ImportSheetServiceTest extends TestCase
             'order' => 1,
             'door' => 1,
         ]);
+    }
+
+    public function test_game_instruction_audio_is_imported_for_seeded_and_new_games(): void
+    {
+        Storage::fake('local');
+        $languagePack = LanguagePack::factory()->create();
+        $seeded = Game::factory()->create([
+            'languagepackid' => $languagePack->id, 'include' => false,
+            'country' => 'Romania', 'level' => 1, 'color' => 5, 'syll_or_tile' => 'T',
+            'friendly_name' => 'Learn the Tiles', 'abs' => false,
+        ]);
+        $service = new ImportSheetService($languagePack, 'token', 'folder');
+        $sheet = new class {
+            public function toArray(): array
+            {
+                return [
+                    ['Door', 'Country', 'ChallengeLevel', 'Color', 'InstructionAudio', 'AudioDuration', 'SyllOrTile', 'StagesIncluded', 'Friendly Name'],
+                    ['1', 'Romania', '1', '5', ' seeded_instruction ', '4', 'T', '-', 'Learn the Tiles'],
+                    ['2', 'Custom', '3', '2', 'custom_instruction.mp3', '5', 'T', '-', 'Custom Game'],
+                ];
+            }
+        };
+        $spreadsheet = new class($sheet) {
+            public function __construct(private object $sheet) {}
+            public function getSheetByName(string $sheetName) { return $this->sheet; }
+        };
+        $google = Mockery::mock(GoogleService::class);
+        $google->shouldReceive('getFileIdByFileName')->once()
+            ->with('seeded_instruction.mp3', 'audio_instructions_optional', 'folder')->andReturn('seeded-id');
+        $google->shouldReceive('getFileIdByFileName')->once()
+            ->with('custom_instruction.mp3', 'audio_instructions_optional', 'folder')->andReturn('custom-id');
+        $google->shouldReceive('saveFile')->twice()->andReturnUsing(function ($path, $id, $name) {
+            Storage::disk('local')->put($path . $name, 'audio:' . $id);
+        });
+        $this->setProtectedProperty($service, 'sheetType', 'xlsx');
+        $this->setProtectedProperty($service, 'spreadsheet', $spreadsheet);
+        $this->setProtectedProperty($service, 'googleService', $google);
+
+        (new ReflectionMethod(ImportSheetService::class, 'saveGames'))->invoke($service, 'games');
+
+        $seeded->refresh();
+        $custom = Game::where('languagepackid', $languagePack->id)->where('country', 'Custom')->firstOrFail();
+        foreach ([[$seeded, 'seeded-id'], [$custom, 'custom-id']] as [$game, $id]) {
+            $this->assertNotNull($game->file);
+            $this->assertSame('audio:' . $id, Storage::disk('local')->get('public' . substr($game->file->file_path, strlen('/storage'))));
+        }
+    }
+
+    public function test_game_audio_import_clears_explicit_no_audio_but_preserves_existing_audio_if_file_is_missing(): void
+    {
+        $languagePack = LanguagePack::factory()->create();
+        $file = \App\Models\File::create(['name' => 'old.mp3', 'file_path' => '/storage/old.mp3']);
+        $game = Game::factory()->create(['languagepackid' => $languagePack->id, 'file_id' => $file->id]);
+        $service = new ImportSheetService($languagePack, 'token', 'folder');
+        $google = Mockery::mock(GoogleService::class);
+        $google->shouldReceive('getFileIdByFileName')->once()
+            ->with('missing.mp3', 'audio_instructions_optional', 'folder')->andReturn(null);
+        $this->setProtectedProperty($service, 'googleService', $google);
+        $method = new ReflectionMethod(ImportSheetService::class, 'uploadGameFile');
+
+        $method->invoke($service, $game, 'missing');
+        $this->assertSame($file->id, $game->fresh()->file_id);
+        $method->invoke($service, $game, ' X ');
+        $this->assertNull($game->fresh()->file_id);
     }
 
     public function test_save_games_resets_existing_included_games_before_import(): void

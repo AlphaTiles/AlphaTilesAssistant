@@ -439,7 +439,9 @@ public function generateGamesFile(string $fileName, ZipArchive $zip, string $zip
         file_put_contents($exportFile, $fileContent);
 
         foreach ($items as $item) {
-            $this->saveFile(1, $item, $zip, $zipFileName);
+            if ($item->include) {
+                $this->saveFile(1, $item, $zip, $zipFileName);
+            }
         }
 
         return $exportFile;

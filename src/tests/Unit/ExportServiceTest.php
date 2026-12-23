@@ -20,6 +20,9 @@ use App\Enums\GameSettingEnum;
 use App\Services\LogToDatabaseService;
 use App\Services\GenerateZipExportService;
 use App\Services\ExportSheetService;
+use App\Services\GoogleService;
+use Google\Service\Sheets;
+use Mockery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 
@@ -355,6 +358,86 @@ class ExportServiceTest extends TestCase
 
         $this->assertStringContainsString("LookBackWindow\tReqAccuracy\tMinAttempts", $content);
         $this->assertStringContainsString("\t15\t0.85\t25\t\n", $content);
+    }
+
+    public function test_zip_exports_only_included_game_audio_and_references_its_filename(): void
+    {
+        $suffix = bin2hex(random_bytes(6));
+        $dir = "languagepacks/{$this->languagePack->id}/res/raw";
+        $includedName = "included_{$suffix}.mp3";
+        $excludedName = "excluded_{$suffix}.mp3";
+        Storage::disk('local')->put("public/{$dir}/{$includedName}", 'included audio');
+        Storage::disk('local')->put("public/{$dir}/{$excludedName}", 'excluded audio');
+        $included = File::create(['name' => 'included.mp3', 'file_path' => "/storage/{$dir}/{$includedName}"]);
+        $excluded = File::create(['name' => 'excluded.mp3', 'file_path' => "/storage/{$dir}/{$excludedName}"]);
+        Game::factory()->create(['languagepackid' => $this->languagePack->id, 'include' => true, 'file_id' => $included->id]);
+        Game::factory()->create(['languagepackid' => $this->languagePack->id, 'include' => false, 'file_id' => $excluded->id]);
+        $zipPath = tempnam(sys_get_temp_dir(), 'game-zip-');
+        $zip = new ZipArchive();
+
+        try {
+            $this->assertTrue($zip->open($zipPath, ZipArchive::OVERWRITE));
+            $gamesFile = (new GenerateZipExportService($this->languagePack))->generateGamesFile('aa_games.txt', $zip, 'testapp');
+            $zip->addFile($gamesFile, 'testapp/res/raw/aa_games.txt');
+            $zip->close();
+            $this->assertTrue($zip->open($zipPath));
+            $this->assertSame('included audio', $zip->getFromName("testapp/res/raw/{$includedName}"));
+            $this->assertFalse($zip->locateName("testapp/res/raw/{$excludedName}"));
+            $this->assertStringContainsString(pathinfo($includedName, PATHINFO_FILENAME), $zip->getFromName('testapp/res/raw/aa_games.txt'));
+            $zip->close();
+        } finally {
+            @unlink($zipPath);
+            Storage::disk('local')->delete(["public/{$dir}/{$includedName}", "public/{$dir}/{$excludedName}"]);
+        }
+    }
+
+    public function test_drive_export_uploads_game_audio_with_matching_sheet_reference(): void
+    {
+        Storage::fake('public');
+        $path = "languagepacks/{$this->languagePack->id}/res/raw/instruction.mp3";
+        Storage::disk('public')->put($path, 'game instruction audio');
+        $file = File::create(['name' => 'instruction.mp3', 'file_path' => '/storage/' . $path]);
+        $game = Game::factory()->create(['languagepackid' => $this->languagePack->id, 'include' => true, 'file_id' => $file->id]);
+        $service = new ExportSheetService($this->languagePack, 'token', 'root');
+        $google = Mockery::mock(GoogleService::class);
+        $google->shouldReceive('folderExists')->once()->with('audio_instructions_optional', 'root')->andReturn(null);
+        $google->shouldReceive('createFolder')->once()->with('audio_instructions_optional', 'root', true)->andReturn('audio-folder');
+        $this->setProtectedProperty($service, 'googleService', $google);
+        $files = new class {
+            public array $calls = [];
+            public function create($metadata, array $options) { $this->calls[] = [$metadata, $options]; }
+        };
+        $drive = new class($files) extends Drive {
+            public function __construct(object $files) { $this->files = $files; }
+        };
+        $this->setProtectedProperty($service, 'driveService', $drive);
+        $values = new class {
+            public array $written = [];
+            public function clear(...$args) {}
+            public function update($id, $range, $body, $params) { $this->written = $body->getValues(); }
+        };
+        $sheets = new class($values) extends Sheets {
+            public function __construct(object $values) {
+                $this->spreadsheets_values = $values;
+                $this->spreadsheets = new class {
+                    public function get($id) { return (object) ['sheets' => [(object) ['properties' => (object) ['title' => 'games']]]]; }
+                };
+            }
+        };
+        $this->setProtectedProperty($service, 'googleSheet', $sheets);
+        $this->setProtectedProperty($service, 'logService', new class extends LogToDatabaseService {
+            public function __construct() {}
+            public function handle(string $message, ExportStatus $status): void {}
+        });
+
+        (new \ReflectionMethod(ExportSheetService::class, 'gamesSheet'))->invoke($service, 'spreadsheet');
+
+        $expectedName = 'game_' . str_pad($game->id, 3, '0', STR_PAD_LEFT);
+        $this->assertCount(1, $files->calls);
+        $this->assertSame($expectedName . '.mp3', $files->calls[0][0]->name);
+        $this->assertSame(['audio-folder'], $files->calls[0][0]->parents);
+        $this->assertSame('game instruction audio', $files->calls[0][1]['data']);
+        $this->assertSame($expectedName, $values->written[1][4]);
     }
 
     private function setProtectedProperty(object $object, string $property, mixed $value): void

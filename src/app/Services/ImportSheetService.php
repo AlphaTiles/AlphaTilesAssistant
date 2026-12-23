@@ -493,9 +493,12 @@ class ImportSheetService
             // of a game. Further rows with the same game signature represent
             // additional stage versions and must remain separate records.
             if (isset($seededSignatures[$signature]) && !isset($matchedSeededSignatures[$signature])) {
-                $this->markExistingSeededGameAsIncluded($gameData);
-                $matchedSeededSignatures[$signature] = true;
-                continue;
+                $game = $this->markExistingSeededGameAsIncluded($gameData);
+                if ($game) {
+                    $matchedSeededSignatures[$signature] = true;
+                    $this->uploadGameFile($game, $row[4] ?? null);
+                    continue;
+                }
             }
 
             $game = Game::create($gameData);
@@ -504,7 +507,7 @@ class ImportSheetService
         }
     }
 
-    private function markExistingSeededGameAsIncluded(array $gameData): void
+    private function markExistingSeededGameAsIncluded(array $gameData): ?Game
     {
         $query = Game::where('languagepackid', $this->languagePack->id)
             ->where('country', $gameData['country'])
@@ -537,18 +540,24 @@ class ImportSheetService
                 'min_attempts' => $gameData['min_attempts'],
             ]);
         }
+
+        return $seededGame;
     }
 
     private function uploadGameFile(Game $game, ?string $fileName): void
     {
-        if (empty($fileName) || strtolower($fileName) === 'x') {
+        $fileName = trim((string) $fileName);
+        if ($fileName === '' || in_array(strtolower($fileName), ['x', 'nawhilemponly', 'zz_no_audio_needed'], true)) {
+            $game->file_id = null;
+            $game->save();
             return;
         }
 
-        $file = $fileName . '.mp3';
+        $file = preg_match('/\.mp3$/i', $fileName) ? $fileName : $fileName . '.mp3';
         $driveFileId = $this->googleService->getFileIdByFileName($file, 'audio_instructions_optional', $this->folderId);
 
         if (empty($driveFileId)) {
+            Log::warning('Game instruction audio not found during import', ['file' => $file, 'game_id' => $game->id]);
             return;
         }
 
