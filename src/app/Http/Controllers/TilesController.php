@@ -90,21 +90,10 @@ class TilesController extends BaseItemController
 
     public function update(LanguagePack $languagePack, Request $request)
     {
-        LanguagepackConfig::updateOrCreate(
-            [
-                'languagepackid' => $languagePack->id,
-                'name' => 'tile_orderby'
-            ],
-            [
-                'value' => $request->orderBy
-            ]
-        );
-        
         $items = $request->all()['items'];   
-        $orderBy = Tile::getOrderByValue($languagePack, 'tile_orderby');         
                
-        $fileRules = 'mimes:mp3|max:1024';
-        $customErrorMessage = "The file upload failed. Please verify that the files are of type mp3 and the file size is not bigger than 1 MB.";
+        $fileRules = 'mimes:mp3|max:' . (ValidationService::MAX_AUDIO_BYTES / 1024);
+        $customErrorMessage = 'The file upload failed. Please upload an MP3 no larger than 50 KB (50,000 bytes).';
         $validator = Validator::make(
             $request->all(), 
             [
@@ -140,6 +129,12 @@ class TilesController extends BaseItemController
         if($validator->fails()){
             return Redirect::back()->withErrors($validator)->withInput();
         }
+
+        LanguagepackConfig::updateOrCreate(
+            ['languagepackid' => $languagePack->id, 'name' => 'tile_orderby'],
+            ['value' => $request->orderBy]
+        );
+        $orderBy = Tile::getOrderByValue($languagePack, 'tile_orderby');
 
         DB::transaction(function() use($items, $fileRules, $languagePack) {
             $fileUploadService = app(FileUploadService::class);

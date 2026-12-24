@@ -125,7 +125,7 @@ class GamesController extends BaseItemController
     private function makeUpdateValidator(Request $request)
     {
         $fileRules = $this->gameFileRules();
-        $customErrorMessage = 'The file upload failed. Please verify that the files are of type mp3 and the file size is not bigger than 1 MB.';
+        $customErrorMessage = 'The file upload failed. Please verify that the files are MP3s no larger than 300 KB (300,000 bytes).';
 
         return Validator::make(
             $request->all(),
@@ -149,7 +149,8 @@ class GamesController extends BaseItemController
 
     private function gameFileRules(): string
     {
-        return 'mimes:mp3|max:1024';
+        // Laravel's file size rule uses KiB; AlphaTiles uses decimal bytes.
+        return 'mimes:mp3|max:' . (ValidationService::MAX_GAME_AUDIO_BYTES / 1024);
     }
 
 }

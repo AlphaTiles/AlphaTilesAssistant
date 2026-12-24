@@ -4,20 +4,99 @@ namespace Tests\Unit;
 use App\Models\Key;
 use Tests\TestCase;
 use App\Models\File;
+use App\Models\Game;
+use App\Models\Resource;
+use App\Enums\FileTypeEnum;
 use App\Models\Tile;
 use App\Models\Word;
 use App\Models\Syllable;
 use Illuminate\Support\Arr;
 use App\Enums\ErrorTypeEnum;
+use App\Enums\ErrorLevelEnum;
+use App\Enums\GameSettingEnum;
+use App\Enums\TabEnum;
+use App\Models\GameSetting;
 use App\Models\LanguagePack;
 use App\Services\CountTilesService;
 use App\Services\ParseWordsIntoTilesService;
 use App\Services\ValidationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 
 
 class ValidationServiceTest extends TestCase
 {
+    public function test_existing_oversized_media_is_reported_for_each_tab(): void
+    {
+        Storage::fake('public');
+        $makeFile = function (string $name, int $size, ?string $type = null): File {
+            $path = "languagepacks/{$this->languagePack->id}/res/raw/{$name}";
+            Storage::disk('public')->put($path, str_repeat('x', $size));
+            $file = new File(['name' => $name, 'file_path' => '/storage/' . $path]);
+            $file->type = $type;
+            $file->save();
+            return $file;
+        };
+
+        $audio = $makeFile('word.mp3', 50001, FileTypeEnum::AUDIO->value);
+        $image = $makeFile('word.png', 300001, FileTypeEnum::IMAGE->value);
+        Word::factory()->create(['languagepackid' => $this->languagePack->id, 'audiofile_id' => $audio->id, 'imagefile_id' => $image->id]);
+        $tileAudio = $makeFile('tile.mp3', 50001);
+        Tile::factory()->create(['languagepackid' => $this->languagePack->id, 'file2_id' => $tileAudio->id]);
+        Syllable::factory()->create(['languagepackid' => $this->languagePack->id, 'file_id' => $tileAudio->id]);
+        $resourceImage = $makeFile('resource.png', 300001);
+        Resource::create(['languagepackid' => $this->languagePack->id, 'name' => 'resource', 'link' => 'https://example.com', 'file_id' => $resourceImage->id]);
+
+        foreach ([
+            [TabEnum::WORD, ErrorTypeEnum::LARGE_WORD_AUDIO, 'word.mp3'],
+            [TabEnum::WORD, ErrorTypeEnum::LARGE_WORD_IMAGE, 'word.png'],
+            [TabEnum::TILE, ErrorTypeEnum::LARGE_TILE_AUDIO, 'tile.mp3'],
+            [TabEnum::SYLLABLE, ErrorTypeEnum::LARGE_SYLLABLE_AUDIO, 'tile.mp3'],
+            [TabEnum::RESOURCE, ErrorTypeEnum::LARGE_RESOURCE_IMAGE, 'resource.png'],
+        ] as [$tab, $type, $filename]) {
+            $errors = $this->validationService->handle($tab);
+            $this->assertSame(ErrorLevelEnum::WARNING, $type->level());
+            $this->assertStringContainsString($filename, $errors[$type->value][0]['value']);
+        }
+    }
+
+    public function test_game_audio_size_warning_checks_existing_files_in_this_language_pack(): void
+    {
+        Storage::fake('public');
+        $largePath = 'languagepacks/' . $this->languagePack->id . '/res/raw/game_large.mp3';
+        $smallPath = 'languagepacks/' . $this->languagePack->id . '/res/raw/game_small.mp3';
+        Storage::disk('public')->put($largePath, str_repeat('a', 300001));
+        Storage::disk('public')->put($smallPath, str_repeat('a', 300000));
+        $large = File::create(['name' => 'large.mp3', 'file_path' => '/storage/' . $largePath]);
+        $small = File::create(['name' => 'small.mp3', 'file_path' => '/storage/' . $smallPath]);
+        Game::factory()->create(['languagepackid' => $this->languagePack->id, 'file_id' => $large->id]);
+        Game::factory()->create(['languagepackid' => $this->languagePack->id, 'file_id' => $small->id]);
+
+        $type = ErrorTypeEnum::LARGE_GAME_AUDIO;
+        $errors = $this->validationService->handle(TabEnum::GAME);
+        $this->assertSame(ErrorLevelEnum::WARNING, $type->level());
+        $this->assertCount(1, $errors[$type->value]);
+        $this->assertStringContainsString('game_large.mp3', $errors[$type->value][0]['value']);
+    }
+
+    public function test_share_requires_a_second_row_and_is_critical(): void
+    {
+        $type = ErrorTypeEnum::SHARE_TOO_FEW_ROWS;
+        $errors = $this->validationService->handle(TabEnum::GAME_SETTINGS);
+        $this->assertArrayHasKey($type->value, $errors);
+        $this->assertSame(ErrorLevelEnum::CRITICAL, $type->level());
+        $this->assertSame(TabEnum::GAME_SETTINGS->name(), $errors[$type->value][0]['tab']);
+
+        $setting = GameSetting::create([
+            'languagepackid' => $this->languagePack->id,
+            'name' => GameSettingEnum::SHARE_LINK->value,
+            'value' => '   ',
+        ]);
+        $this->assertArrayHasKey($type->value, $this->validationService->handle(TabEnum::GAME_SETTINGS));
+
+        $setting->update(['value' => 'https://example.com']);
+        $this->assertArrayNotHasKey($type->value, $this->validationService->handle(TabEnum::GAME_SETTINGS));
+    }
     private LanguagePack $languagePack;
     private ValidationService $validationService;
 

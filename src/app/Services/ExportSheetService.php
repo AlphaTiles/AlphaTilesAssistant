@@ -155,7 +155,7 @@ class ExportSheetService
         foreach ($items as $item) {
             $values[$i] = [
                 $i,
-                $item->text,
+                NoteExportFormatter::format($item->text),
                 $item->created_at?->format('Y-m-d H:i:s'),
                 $item->updated_at?->format('Y-m-d H:i:s'),
             ];

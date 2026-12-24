@@ -85,8 +85,8 @@ class SyllablesController extends BaseItemController
     {
         $syllables = $request->all()['items'];        
                
-        $fileRules = 'mimes:mp3|max:1024';
-        $customErrorMessage = "The file upload failed. Please verify that the files are of type mp3 and the file size is not bigger than 1 MB.";
+        $fileRules = 'mimes:mp3|max:' . (ValidationService::MAX_AUDIO_BYTES / 1024);
+        $customErrorMessage = 'The file upload failed. Please upload an MP3 no larger than 50 KB (50,000 bytes).';
         $validator = Validator::make(
             $request->all(), 
             [
@@ -105,6 +105,10 @@ class SyllablesController extends BaseItemController
                 'items.*.color' => '',
             ]
         );
+
+        if ($validator->fails()) {
+            return Redirect::back()->withErrors($validator)->withInput();
+        }
 
         DB::transaction(function() use($syllables, $fileRules, $languagePack) {
             $fileUploadService = app(FileUploadService::class);
@@ -129,10 +133,6 @@ class SyllablesController extends BaseItemController
                 ->update($updateData);
             }
         });
-
-        if($validator->fails()){
-            return Redirect::back()->withErrors($validator)->withInput();
-        }
 
         $validationService = new ValidationService($languagePack);
         $validationErrors = $validationService->handle(TabEnum::SYLLABLE);

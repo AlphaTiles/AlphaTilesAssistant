@@ -14,6 +14,10 @@ use Illuminate\Support\Facades\Log;
     <h1>{{ __('Resources') }}</h1>
 	<div>{{ __('Use the resources tab to promote web sites related to the language.') }}</div>
 
+	@if(!empty($validationErrors))
+	<x-validation-errors :languagePack="$languagePack" :errors="$validationErrors" :tab="\App\Enums\TabEnum::RESOURCE" />
+	@endif
+
 	<div>
 		<div x-data="{ showMessage: true }" x-show="showMessage" x-init="setTimeout(() => showMessage = false, 3000)">
 			@if (session()->has('success'))

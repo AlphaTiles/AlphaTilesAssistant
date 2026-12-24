@@ -349,7 +349,7 @@ class GenerateZipExportService
         $i = 1;
         foreach ($notes as $note) {
             $fileContent .= "{$i}" . self::SEPARATOR
-                . "{$note->text}" . self::SEPARATOR
+                . NoteExportFormatter::format($note->text) . self::SEPARATOR
                 . $note->created_at?->format('Y-m-d H:i:s') . self::SEPARATOR
                 . $note->updated_at?->format('Y-m-d H:i:s') . "\n";
             $i++;

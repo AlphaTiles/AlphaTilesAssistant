@@ -5,6 +5,7 @@ namespace App\Rules;
 use Illuminate\Http\Request;
 use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Support\Facades\Log;
+use App\Services\ValidationService;
 
 class AudioFileRequired implements Rule
 {
@@ -41,9 +42,9 @@ class AudioFileRequired implements Rule
                 return false;
             }
 
-            $fileSizeInKB = $value->getSize() / 1024;
+            $fileSize = $value->getSize();
             //if file is too big to be uploaded, it will return as size 0
-            if($fileSizeInKB === 0 || $fileSizeInKB > 1024) {
+            if($fileSize === 0 || $fileSize > ValidationService::MAX_AUDIO_BYTES) {
                 return false;
             }    
             
@@ -61,8 +62,9 @@ class AudioFileRequired implements Rule
 
         if(is_array($this->value)) {
             return [
-                $this->attribute . '.audioFile' => "An audio file is required for {$word}. It must be an mp3 and the file size no bigger than 1024kb."
+                $this->attribute . '.audioFile' => "The audio file for {$word} must be an MP3 no larger than 50 KB (50,000 bytes)."
             ];
         }
+        return "The audio file for {$word} must be an MP3 no larger than 50 KB (50,000 bytes).";
     }
 }

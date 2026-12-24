@@ -79,18 +79,7 @@ class WordlistController extends BaseItemController
 
     public function update(LanguagePack $languagePack, Request $request)
     {
-        LanguagepackConfig::updateOrCreate(
-            [
-                'languagepackid' => $languagePack->id,
-                'name' => 'word_orderby'
-            ],
-            [
-                'value' => $request->orderBy
-            ]
-        );
-
         $words = $request->all()['words'];
-        $orderBy = Word::getOrderByValue($languagePack, 'word_orderby');  
           
         $validator = Validator::make(
             $request->all(), 
@@ -111,6 +100,16 @@ class WordlistController extends BaseItemController
                 'words.*.stage' => '',
             ]
         );
+
+        if ($validator->fails()) {
+            return Redirect::back()->withErrors($validator)->withInput();
+        }
+
+        LanguagepackConfig::updateOrCreate(
+            ['languagepackid' => $languagePack->id, 'name' => 'word_orderby'],
+            ['value' => $request->orderBy]
+        );
+        $orderBy = Word::getOrderByValue($languagePack, 'word_orderby');
 
         DB::transaction(function() use($languagePack, $words) {
             $fileUploadService = app(WordFileUploadService::class);                        
@@ -139,11 +138,6 @@ class WordlistController extends BaseItemController
             }
         });
 
-        if($validator->fails()){
-            $errorCollection = $validator->errors();
-            return Redirect::back()->withErrors($errorCollection)->withInput();
-        }
-        
         $items = $request->all()['words'];
         if (collect($items)->contains(fn ($item) => !empty($item['delete']))) {
             $itemsCollection = Word::orderByConfig($languagePack, 'word_orderby')
