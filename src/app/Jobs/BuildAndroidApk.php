@@ -6,7 +6,6 @@ use App\Enums\LangInfoEnum;
 use App\Models\LanguagePack;
 use App\Services\GenerateZipExportService;
 use App\Services\AndroidApplicationId;
-use App\Services\AndroidGamesFormat;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -60,11 +59,6 @@ class BuildAndroidApk implements ShouldQueue
             $zip->close();
             if (!rename($work.'/assets/'.$appId, $work.'/project/app/src/pack')) {
                 throw new \RuntimeException('Could not prepare language pack.');
-            }
-            $gamesPath = $work.'/project/app/src/pack/res/raw/aa_games.txt';
-            $games = file_get_contents($gamesPath);
-            if ($games === false || file_put_contents($gamesPath, app(AndroidGamesFormat::class)->convert($games)) === false) {
-                throw new \RuntimeException('Could not prepare game data for Android.');
             }
             $name = $pack->langInfo()->where('name', LangInfoEnum::GAME_NAME->value)->value('value') ?: $pack->name;
             $process = new Process(

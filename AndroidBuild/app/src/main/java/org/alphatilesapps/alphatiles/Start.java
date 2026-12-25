@@ -664,7 +664,7 @@ public class Start extends AppCompatActivity {
         gameList = new GameList();
         while (scanner.hasNext()) {
             String thisLine = scanner.nextLine();
-            String[] thisLineArray = thisLine.split("\t", -1);
+            String[] thisLineArray = thisLine.split("\t");
             if (header) {
                 gameList.gameNumberTitle = thisLineArray[0];
                 gameList.gameCountryTitle = thisLineArray[1];
