@@ -46,7 +46,7 @@ RUN mkdir -p /var/log/supervisor && \
 # Start supervisord
 CMD ["/usr/bin/supervisord", "-c", "/etc/supervisor/conf.d/supervisor.conf", "-n"]
 
-# The Android project targets Android SDK 36.
+# The Android project targets Android SDK 37.
 RUN apt-get update && apt-get install -y --no-install-recommends openjdk-17-jdk-headless wget && \
     rm -rf /var/lib/apt/lists/*
 ENV ANDROID_HOME=/opt/android-sdk
@@ -57,7 +57,7 @@ RUN mkdir -p /opt/android-sdk/cmdline-tools && \
     mv /opt/android-sdk/cmdline-tools/cmdline-tools /opt/android-sdk/cmdline-tools/latest && \
     rm /tmp/android-tools.zip && \
     (yes || true) | sdkmanager --licenses >/dev/null && \
-    sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'platform-tools'
+    sdkmanager 'platforms;android-37.0' 'build-tools;36.0.0' 'build-tools;37.0.0' 'platform-tools'
 RUN mkdir -p /var/cache/android-gradle && chown www-data:www-data /var/cache/android-gradle
 ENV HOME=/var/cache/android-gradle \
     GRADLE_USER_HOME=/var/cache/android-gradle/gradle \

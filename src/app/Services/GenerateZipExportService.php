@@ -118,18 +118,6 @@ class GenerateZipExportService
             $zip->addFile($publicGoogleServices, "{$zipFileName}/google-services.json");
         }
 
-        // add aa_colors.txt file if it exists
-        $colorsFile = storage_path("app/public/languagepacks/{$this->languagePack->id}/res/raw/aa_colors.txt");
-        if (file_exists($colorsFile)) {
-            $zip->addFile($colorsFile, "{$zipFileName}/res/raw/aa_colors.txt");
-        }
-
-        // add aa_names.txt file if it exists
-        $namesFile = storage_path("app/public/languagepacks/{$this->languagePack->id}/res/raw/aa_names.txt");
-        if (file_exists($namesFile)) {
-            $zip->addFile($namesFile, "{$zipFileName}/res/raw/aa_names.txt");
-        }
-
         $fontPath = resource_path('font');
         $this->addFolderToZip($fontPath, $zip, "{$zipFileName}/res/font/");
 
@@ -138,6 +126,14 @@ class GenerateZipExportService
 
         $settingsPath = resource_path('settings');
         $this->addFolderToZip($settingsPath, $zip, "{$zipFileName}/res/raw/");
+
+        // Pack-specific files override the shared defaults.
+        foreach (['aa_colors.txt', 'aa_names.txt'] as $name) {
+            $path = storage_path("app/public/languagepacks/{$this->languagePack->id}/res/raw/{$name}");
+            if (file_exists($path)) {
+                $zip->addFile($path, "{$zipFileName}/res/raw/{$name}");
+            }
+        }
 
         if (!$zip->close()) {
             throw new \RuntimeException('Could not finish the language pack ZIP.');
@@ -234,7 +230,7 @@ class GenerateZipExportService
             ->get();
         $fileContent = "tiles\tOr1\tOr2\tOr3\tType\tAudioName\tUpper\t" .
                         "Type2\tAudioName2\tType3\tAudioName3\t" .
-                        "Duration1\tDuration2\tDuration3\t" .
+                        "IconicWord\tTileColor\tReserved\t" .
                         "FirstAppearsInStage...\tFirstAppearsInStage...(Type2)\t" .
                         "FirstAppearsInStage...(Type3)\n";
 
@@ -269,7 +265,7 @@ class GenerateZipExportService
             "{$file2}" . self::SEPARATOR .
             "{$type3}" . self::SEPARATOR .
             "{$file3}" . self::SEPARATOR .
-            "0"  . self::SEPARATOR . "0"  . self::SEPARATOR . "0" . self::SEPARATOR .
+            "-"  . self::SEPARATOR . "0"  . self::SEPARATOR . "0" . self::SEPARATOR .
             "{$stage1}"  . self::SEPARATOR . "{$stage2}"  . self::SEPARATOR . "{$stage3}" . "\n";
         }
 
@@ -278,6 +274,7 @@ class GenerateZipExportService
 
         foreach ($tiles as $tile) {
             $this->saveFile(1, $tile, $zip, $zipFileName);
+            $this->saveFile(2, $tile, $zip, $zipFileName);
             $this->saveFile(3, $tile, $zip, $zipFileName);
         }
 
@@ -367,7 +364,7 @@ class GenerateZipExportService
             ->with('file')
             ->orderBy('value')
             ->get();
-        $fileContent = "Syllable\tOr1\tOr2\tOr3\tType\tSyllableAudioName\tDuration\t" .
+        $fileContent = "Syllable\tOr1\tOr2\tOr3\tSyllableAudioName\tDuration\t" .
                         "Color\n";
 
         foreach ($items as $item) {
@@ -385,7 +382,7 @@ class GenerateZipExportService
             "{$or3}" . self::SEPARATOR .
             "{$file1}" . self::SEPARATOR .
             "0" . self::SEPARATOR .
-            "{$item->color}" . self::SEPARATOR . "\n";
+            "{$item->color}\n";
         }
 
         $syllablesFile = "{$this->tempDir}/{$syllablesFileName}";
@@ -405,7 +402,7 @@ public function generateGamesFile(string $fileName, ZipArchive $zip, string $zip
             ->orderBy('order')
             ->get();
         $fileContent = "Door\tCountry\tChallengeLevel\tColor\tInstructionAudio\tAudioDuration\tSyllOrTile\t" .
-                        "StagesIncluded\tFriendly Name\tLookBackWindow\tReqAccuracy\tMinAttempts\n";
+                        "StagesIncluded\tLookBackWindow\tReqAccuracy\tMinAttempts\tDoorTextColor\n";
 
         $door = 1;
         foreach ($items as $item) {
@@ -417,7 +414,7 @@ public function generateGamesFile(string $fileName, ZipArchive $zip, string $zip
             $stagesIncluded = $item->stages_included ?? '-';
 
             $lookBackWindow = $item->look_back_window ?? 10;
-            $reqAccuracy = $item->req_accuracy ?? 0.9;
+            $reqAccuracy = (int) round(($item->req_accuracy ?? 0.9) * 100);
             $minAttempts = $item->min_attempts ?? 10;
 
             $fileContent .= "{$door}" . self::SEPARATOR .
@@ -428,10 +425,11 @@ public function generateGamesFile(string $fileName, ZipArchive $zip, string $zip
             "{$item->audio_duration}" . self::SEPARATOR .
             "{$item->syll_or_tile}" . self::SEPARATOR .
             "{$stagesIncluded}" . self::SEPARATOR .
-            "{$item->friendly_name}" . self::SEPARATOR .
             "{$lookBackWindow}" . self::SEPARATOR .
             "{$reqAccuracy}" . self::SEPARATOR .
-            "{$minAttempts}" . self::SEPARATOR . "\n";
+            // Upstream Java discards trailing empty fields; '-' preserves the column
+            // and causes AlphaTiles to use its default active/passive text color.
+            "{$minAttempts}" . self::SEPARATOR . "-\n";
             $door++;
         }
 

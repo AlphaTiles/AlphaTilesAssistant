@@ -86,6 +86,9 @@ class ExportServiceTest extends TestCase
         $this->assertEquals('a', $columns[2]); // Or2
         $this->assertEquals(' ', $columns[3]); // Or3
         $this->assertEquals(' ', $columns[6]); // Upper
+        $this->assertSame('-', $columns[11]); // No iconic word is configured.
+        $this->assertSame('0', $columns[12]);
+        $this->assertCount(17, $columns);
     }
 
     public function test_space_placeholder_is_converted_to_empty_space_in_syllables_export(): void
@@ -114,6 +117,31 @@ class ExportServiceTest extends TestCase
         $this->assertEquals(' ', $columns[1]); // Or1
         $this->assertEquals('ba', $columns[2]); // Or2
         $this->assertEquals(' ', $columns[3]); // Or3
+        $this->assertSame('1', $columns[6]);
+        $this->assertCount(7, $columns);
+        $this->assertSame("Syllable\tOr1\tOr2\tOr3\tSyllableAudioName\tDuration\tColor", $lines[0]);
+    }
+
+    public function test_tiles_export_includes_secondary_audio(): void
+    {
+        $dir = "languagepacks/{$this->languagePack->id}/res/raw";
+        $name = 'tile_second_'.bin2hex(random_bytes(6)).'.mp3';
+        Storage::disk('public')->put("{$dir}/{$name}", 'secondary audio');
+        $file = File::create(['name' => $name, 'file_path' => "/storage/{$dir}/{$name}"]);
+        Tile::factory()->create(['languagepackid' => $this->languagePack->id, 'file2_id' => $file->id]);
+        $zipPath = tempnam(sys_get_temp_dir(), 'tile-zip-');
+        $zip = new ZipArchive();
+        try {
+            $this->assertTrue($zip->open($zipPath, ZipArchive::OVERWRITE));
+            (new GenerateZipExportService($this->languagePack))->generateTilesFile('aa_gametiles.txt', $zip, 'testapp');
+            $zip->close();
+            $this->assertTrue($zip->open($zipPath));
+            $this->assertSame('secondary audio', $zip->getFromName("testapp/res/raw/{$name}"));
+            $zip->close();
+        } finally {
+            @unlink($zipPath);
+            Storage::disk('public')->delete("{$dir}/{$name}");
+        }
     }
 
     public function test_embedded_space_placeholder_is_converted_in_syllables_export(): void
@@ -341,6 +369,7 @@ class ExportServiceTest extends TestCase
         $zip->close();
     }
 
+
     /** @test */
     public function games_file_includes_look_back_window_req_accuracy_and_min_attempts(): void
     {
@@ -358,8 +387,9 @@ class ExportServiceTest extends TestCase
         $gamesFile = $exportService->generateGamesFile('aa_games.txt', $zip, 'testzip');
         $content = file_get_contents($gamesFile);
 
-        $this->assertStringContainsString("LookBackWindow\tReqAccuracy\tMinAttempts", $content);
-        $this->assertStringContainsString("\t15\t0.85\t25\t\n", $content);
+        $this->assertStringContainsString("LookBackWindow\tReqAccuracy\tMinAttempts\tDoorTextColor", $content);
+        $this->assertStringContainsString("\t15\t85\t25\t-\n", $content);
+        $this->assertStringNotContainsString('Friendly Name', $content);
     }
 
     public function test_zip_exports_only_included_game_audio_and_references_its_filename(): void

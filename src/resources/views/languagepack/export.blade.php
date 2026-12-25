@@ -31,6 +31,7 @@
 			<div class="mt-5 mb-3 w-9/12">		
 				<input type="hidden" name="id" value="{{ $languagePack->id }}" />
 				<input type="submit" name="btnExport" value="{{ __('Download language pack') }}" class="btn-sm btn-primary cursor-pointer" />
+				<p class="mt-2 text-sm">{{ __('This ZIP is for Alpha Tiles version 4.') }}</p>
 			</div>		
 		</form>
 	@endif
