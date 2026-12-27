@@ -31,7 +31,7 @@ $tabEnum = TabEnum::SYLLABLE;
 		$deleteValues = array_pad($deleteValues, count($syllables), null);
 		?>
 		@if($syllables && in_array(1, $deleteValues))
-		<form method="post" action="/languagepack/syllables/{{ $languagePack->id }}" enctype="multipart/form-data">			
+		<form method="post" action="{{ url('/languagepack/syllables/' . $languagePack->id) . '?' . http_build_query(request()->query()) }}" enctype="multipart/form-data">
 		@csrf
 		@method('DELETE')
 		<div class="alert mb-3">  				
@@ -87,7 +87,12 @@ $tabEnum = TabEnum::SYLLABLE;
 	</div>
 	@endif
 
-	<form method="post" action="/languagepack/syllables/{{ $languagePack->id }}" enctype="multipart/form-data">			
+	@if($languagePack->syllables()->exists())
+	<div class="my-4" style="margin-top: 1.5rem;">
+		<x-paginated-search :url="url('/languagepack/syllables/' . $languagePack->id)" :results="$syllables" />
+	</div>
+	@endif
+	<form method="post" action="{{ url('/languagepack/syllables/' . $languagePack->id) . '?' . http_build_query(request()->query()) }}" enctype="multipart/form-data">
 	@csrf
 	@method('PATCH')
 	@if(count($syllables) > 0)

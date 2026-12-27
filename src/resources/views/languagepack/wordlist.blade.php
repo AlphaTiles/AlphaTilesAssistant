@@ -91,15 +91,21 @@ $tabEnum = TabEnum::WORD;
 	</div>
 	@endif
 	
-	<form method="post" action ="{{ url('/languagepack/wordlist/' . $languagePack->id) . '?' . http_build_query(request()->query()) }}" enctype="multipart/form-data">			
+	@if($languagePack->words()->exists())
+	<div class="flex flex-wrap items-center gap-4 my-4" style="margin-top: 1.5rem;">
+		@if(count($words) > 0)
+		<div>
+			<input type="radio" form="word-edit-form" name="orderBy" value="value" {{ $orderby == 'value' ? 'checked' : '' }} onChange="this.form.submit();"> {{ __('Order by Word') }}
+			<input type="radio" form="word-edit-form" name="orderBy" value="id" {{ $orderby == 'id' ? 'checked' : '' }} onChange="this.form.submit();"> {{ __('Added Order') }}
+		</div>
+		@endif
+		<x-paginated-search :url="url('/languagepack/wordlist/' . $languagePack->id)" :results="$words" />
+	</div>
+	@endif
+	<form id="word-edit-form" method="post" action ="{{ url('/languagepack/wordlist/' . $languagePack->id) . '?' . http_build_query(request()->query()) }}" enctype="multipart/form-data">
 	@csrf
 	@method('PATCH')
 	@if(count($words) > 0)
-
-		<p>
-			<input type="radio" name="orderBy" value="value" {{ $orderby == 'value' ? 'checked' : '' }} onChange="this.form.submit();"> {{ __('Order by Word') }}
-			<input type="radio" name="orderBy" value="id" {{ $orderby == 'id' ? 'checked' : '' }} onChange="this.form.submit();"> {{ __('Added Order') }}
-		</p>
 
 		<div>
 			<table class="table table-compact w-full">

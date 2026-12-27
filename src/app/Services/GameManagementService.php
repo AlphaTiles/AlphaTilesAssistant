@@ -16,6 +16,7 @@ class GameManagementService
         bool $showAllStageVersions = false
     ): LengthAwarePaginator {
         $gamesQuery = Game::where('languagepackid', $languagePack->id)
+            ->searchText(['friendly_name', 'country', 'level'])
             ->orderBy('order');
 
         if (!$showAllStageVersions) {

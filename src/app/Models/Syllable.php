@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Syllable extends Model
 {
+    use \App\Models\Traits\SearchesText;
     use SoftDeletes;
     use HasFactory;
 

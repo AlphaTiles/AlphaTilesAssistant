@@ -55,6 +55,7 @@ class GamesController extends BaseItemController
             'completedSteps' => ['lang_info', 'tiles', 'wordlist', 'keyboard', 'syllables', 'resources', 'game_settings', 'games'],
             'languagePack' => $languagePack,
             'items' => $items,
+            'hasGames' => Game::where('languagepackid', $languagePack->id)->exists(),
             'showExcludedGames' => $showExcludedGames,
             'showAllStageVersions' => $showAllStageVersions,
             'requiredAssetsFilter' => $requiredAssetsFilter,

@@ -45,7 +45,9 @@ $tabEnum = TabEnum::GAME;
 	</div>
 	@endif
 
-	<form id="games-filter-form" method="get" action="{{ url('/languagepack/games/' . $languagePack->id) }}" class="mt-4 mb-0 space-y-1">
+	@if($hasGames)
+	<div class="flex flex-wrap items-center gap-4 my-4" style="margin-top: 1.5rem;">
+	<form id="games-filter-form" method="get" action="{{ url('/languagepack/games/' . $languagePack->id) }}" class="my-0 space-y-1">
 		@foreach(request()->except(['show_excluded', 'show_all_stage_versions', 'required_assets_filter', 'show_tile_audio', 'show_syllable_breaks_only', 'show_syllable_breaks_and_audio', 'show_abs_exclusive', 'page', 'reordered']) as $queryKey => $queryValue)
 			@if(is_array($queryValue))
 				@foreach($queryValue as $nestedValue)
@@ -93,6 +95,9 @@ $tabEnum = TabEnum::GAME;
 			</label>
 		</div>
 	</form>
+	<x-paginated-search :url="url('/languagepack/games/' . $languagePack->id)" :results="$items" />
+	</div>
+	@endif
 
 	<form method="post" action="{{ route('update-games', $languagePack->id) . '?' . http_build_query(request()->query()) }}" enctype="multipart/form-data">			
 	@csrf

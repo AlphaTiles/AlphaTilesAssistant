@@ -84,15 +84,22 @@ $tabEnum = TabEnum::TILE;
 	</div>
 	@endif
 
-	<form method="post" action="{{ route('update-tiles', $languagePack->id) . '?' . http_build_query(request()->query()) }}" enctype="multipart/form-data">			
+	@if($languagePack->tiles()->exists())
+	<div class="flex flex-wrap items-center gap-4 my-4" style="margin-top: 1.5rem;">
+		@if(count($items) > 0)
+		<div>
+			<input type="radio" form="tiles-edit-form" name="orderBy" value="value" {{ $orderby == 'value' ? 'checked' : '' }} onChange="this.form.submit();"> {{ __('Sort Tiles A to Z') }}
+			<input type="radio" form="tiles-edit-form" name="orderBy" value="id" {{ $orderby == 'id' ? 'checked' : '' }} onChange="this.form.submit();"> {{ __('App Order') }}
+			<a href="{{ route('tiles.reorder', $languagePack) }}" class="btn btn-sm btn-secondary ml-2 no-underline" onclick="event.preventDefault(); autoSavePage(this.href);">{{ __('Reorder tiles') }}</a>
+		</div>
+		@endif
+		<x-paginated-search :url="url('/languagepack/tiles/' . $languagePack->id)" :results="$items" />
+	</div>
+	@endif
+	<form id="tiles-edit-form" method="post" action="{{ route('update-tiles', $languagePack->id) . '?' . http_build_query(request()->query()) }}" enctype="multipart/form-data">
 	@csrf
 	@method('PATCH')
 	@if(count($items) > 0)
-		<p>
-			<input type="radio" name="orderBy" value="value" {{ $orderby == 'value' ? 'checked' : '' }} onChange="this.form.submit();"> {{ __('Sort Tiles A to Z') }}
-			<input type="radio" name="orderBy" value="id" {{ $orderby == 'id' ? 'checked' : '' }} onChange="this.form.submit();"> {{ __('App Order') }}
-			<a href="{{ route('tiles.reorder', $languagePack) }}" class="btn btn-sm btn-secondary ml-2 no-underline" onclick="event.preventDefault(); autoSavePage(this.href);">{{ __('Reorder tiles') }}</a>
-		</p>
 		<div>
 			<table class="table table-compact w-full">
 				<colgroup>

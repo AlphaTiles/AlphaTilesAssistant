@@ -38,10 +38,11 @@ class SyllablesController extends BaseItemController
         session()->forget('success');        
         
         $items = $this->model::where('languagepackid', $languagePack->id)
+        ->searchText(['value'])
         ->when(!empty($syllable), function ($query) use ($syllable) {
             return $query->where('value', $syllable);
         })        
-        ->paginate(config('pagination.default'));
+        ->paginate(config('pagination.default'))->withQueryString();
 
         $validationErrors = null;
         if(empty($syllable)) {
@@ -137,7 +138,7 @@ class SyllablesController extends BaseItemController
         $validationService = new ValidationService($languagePack);
         $validationErrors = $validationService->handle(TabEnum::SYLLABLE);
 
-        $syllablesCollection = Syllable::where('languagepackid', $languagePack->id)->with(['file'])->paginate(config('pagination.default'));
+        $syllablesCollection = Syllable::where('languagepackid', $languagePack->id)->searchText(['value'])->with(['file'])->paginate(config('pagination.default'))->withQueryString();
 
         if (!empty($validationErrors)) {
             session()->flash('validationErrors', $validationErrors);

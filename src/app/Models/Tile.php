@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Tile extends Model
 {
+    use \App\Models\Traits\SearchesText;
     use SoftDeletes;
     use HasFactory;
     use HasConfigurableOrder;
