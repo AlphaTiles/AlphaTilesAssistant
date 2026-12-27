@@ -77,7 +77,7 @@ class TilesController extends BaseItemController
                 $normalizedTileValue = $this->normalizeSpacePlaceholderForStorage($tile);
                 $insert[$key]['languagepackid'] = $languagePack->id;
                 $insert[$key]['value'] = $normalizedTileValue;
-                $insert[$key]['upper'] = $this->normalizeSpacePlaceholderForStorage(strtoupper($tile));
+                $insert[$key]['upper'] = $this->normalizeSpacePlaceholderForStorage(mb_convert_case($tile, MB_CASE_TITLE, 'UTF-8'));
             }
         }
 
