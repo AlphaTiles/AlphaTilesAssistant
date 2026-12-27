@@ -20,6 +20,27 @@ use Illuminate\Support\Facades\Auth;
             <div class="card">
                 <div class="card-title">{{ __('Welcome') }} {{ Auth::user()->name }}</div>
 
+                <details class="mt-4 border rounded p-3">
+                    <summary class="cursor-pointer font-semibold">
+                        {{ __('News') }}
+                        @if($latestNewsDate)
+                            — {{ __('Last updated: :date', ['date' => $latestNewsDate->locale(app()->getLocale())->translatedFormat('j M Y')]) }}
+                        @endif
+                    </summary>
+                    @forelse($recentNews as $newsEntry)
+                        <div class="mt-3">
+                            <strong>{{ $newsEntry['date']->locale(app()->getLocale())->translatedFormat('j M Y') }}</strong>
+                            <ul class="list-disc ml-6">
+                                @foreach($newsEntry['changes'] as $change)
+                                    <li>{{ __($change) }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @empty
+                        <p class="mt-3">{{ __('No news in the last 30 days.') }}</p>
+                    @endforelse
+                </details>
+
                 <div class="mt-5 flex flex-wrap items-center gap-3">
                     <a href="/languagepack/create" class="btn btn-primary w-40 mt-1">{{ __('Create Language Pack') }}</a>
                     @if (Auth::user()->isAdmin())
@@ -75,4 +96,4 @@ function confirmDeleteLanguagePack(languagepackId) {
 			});
 		}
 </script>
-@endsection        
+@endsection
