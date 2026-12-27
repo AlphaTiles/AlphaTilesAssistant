@@ -67,6 +67,8 @@ Route::middleware(['auth', 'authorize.languagepack'])->group(function () {
     Route::get('languagepack/remove/{languagePack}/{user}', [LanguageInfoController::class, 'removeCollaborator']);    
 
     Route::get('languagepack/tiles/{languagePack}', [TilesController::class, 'edit']);
+    Route::get('languagepack/tiles/{languagePack}/reorder', [TilesController::class, 'reorder'])->name('tiles.reorder');
+    Route::post('languagepack/tiles/{languagePack}/reorder', [TilesController::class, 'saveOrder'])->name('tiles.reorder.save');
     Route::get('languagepack/tiles/{languagePack}/{tile}', [TilesController::class, 'edit']);
     Route::post('languagepack/tiles/{languagePack}', [TilesController::class, 'store']);
     Route::patch('languagepack/tiles/{languagePack}', [TilesController::class, 'update'])->name('update-tiles');

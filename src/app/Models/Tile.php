@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use App\Models\Traits\HasConfigurableOrder;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Tile extends Model
@@ -31,6 +32,18 @@ class Tile extends Model
         'file3_id',
         'stage3',
     ];
+
+    public function scopeAppOrder(Builder $query): Builder
+    {
+        return $query->orderByRaw('COALESCE(app_order, id)')->orderBy('id');
+    }
+
+    public function scopeTileViewOrder(Builder $query, LanguagePack $languagePack): Builder
+    {
+        return static::getOrderByValue($languagePack, 'tile_orderby', 'id') === 'value'
+            ? $query->orderBy('value')->orderBy('id')
+            : $query->appOrder();
+    }
 
     public function file(): HasOne
     {

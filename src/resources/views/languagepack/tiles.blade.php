@@ -89,8 +89,9 @@ $tabEnum = TabEnum::TILE;
 	@method('PATCH')
 	@if(count($items) > 0)
 		<p>
-			<input type="radio" name="orderBy" value="value" {{ $orderby == 'value' ? 'checked' : '' }} onChange="this.form.submit();"> {{ __('Order by Tile') }}
-			<input type="radio" name="orderBy" value="id" {{ $orderby == 'id' ? 'checked' : '' }} onChange="this.form.submit();"> {{ __('Added Order') }}
+			<input type="radio" name="orderBy" value="value" {{ $orderby == 'value' ? 'checked' : '' }} onChange="this.form.submit();"> {{ __('Sort Tiles A to Z') }}
+			<input type="radio" name="orderBy" value="id" {{ $orderby == 'id' ? 'checked' : '' }} onChange="this.form.submit();"> {{ __('App Order') }}
+			<a href="{{ route('tiles.reorder', $languagePack) }}" class="btn btn-sm btn-secondary ml-2 no-underline" onclick="event.preventDefault(); autoSavePage(this.href);">{{ __('Reorder tiles') }}</a>
 		</p>
 		<div>
 			<table class="table table-compact w-full">

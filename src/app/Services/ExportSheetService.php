@@ -206,7 +206,7 @@ class ExportSheetService
         ]];
         
         $tiles = Tile::where('languagepackid', $this->languagePack->id)
-            ->orderByConfig($this->languagePack, 'tile_orderby')
+            ->appOrder()
             ->get();
         $sheetAndRange = $this->getSheetAndRange($sheetName, $values, count($tiles));       
         $i = 1;        
