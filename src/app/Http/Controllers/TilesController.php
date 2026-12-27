@@ -43,11 +43,12 @@ class TilesController extends BaseItemController
     {           
         $orderBy = Tile::getOrderByValue($languagePack, 'tile_orderby', 'id');
         $tiles = Tile::where('languagepackid', $languagePack->id)
+        ->searchText(['value'])
         ->when(!empty($tile), function ($query) use ($tile) {
             return $query->where('value', $tile);
         })
         ->tileViewOrder($languagePack)
-        ->paginate(config('pagination.default'));
+        ->paginate(config('pagination.default'))->withQueryString();
 
         $validationErrors = null;
         if(empty($tile)) {
@@ -185,8 +186,9 @@ class TilesController extends BaseItemController
         if (!empty(array_filter($deleteFlags))) {
             $itemsCollection = Tile::tileViewOrder($languagePack)
                 ->where('languagepackid', $languagePack->id)
+                ->searchText(['value'])
                 ->with(['file', 'file2', 'file3'])
-                ->paginate(config('pagination.default'));
+                ->paginate(config('pagination.default'))->withQueryString();
 
 
             return view('languagepack.tiles', [
@@ -202,9 +204,10 @@ class TilesController extends BaseItemController
         $validationErrors = $validationService->handle(TabEnum::TILE);
 
         $itemsCollection = Tile::where('languagepackid', $languagePack->id)
+            ->searchText(['value'])
             ->tileViewOrder($languagePack)
             ->with(['file', 'file2', 'file3'])
-            ->paginate(config('pagination.default'));
+            ->paginate(config('pagination.default'))->withQueryString();
 
         if (!empty($validationErrors)) {
             session()->flash('validationErrors', $validationErrors);

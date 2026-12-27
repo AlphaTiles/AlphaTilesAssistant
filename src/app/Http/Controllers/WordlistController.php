@@ -32,11 +32,12 @@ class WordlistController extends BaseItemController
     {                
         $orderBy = Word::getOrderByValue($languagePack, 'word_orderby');
         $words = Word::where('languagepackid', $languagePack->id)
+        ->searchText(['value'])
         ->orderByConfig($languagePack, 'word_orderby')
         ->when(!empty($word), function ($query) use ($word) {
             return $query->where('value', $word);
         })
-        ->paginate(config('pagination.default'));
+        ->paginate(config('pagination.default'))->withQueryString();
 
         $validationErrors = null;
         if(empty($word)) {
@@ -142,7 +143,8 @@ class WordlistController extends BaseItemController
         if (collect($items)->contains(fn ($item) => !empty($item['delete']))) {
             $itemsCollection = Word::orderByConfig($languagePack, 'word_orderby')
                 ->where('languagepackid', $languagePack->id)
-                ->paginate(config('pagination.default'));
+                ->searchText(['value'])
+                ->paginate(config('pagination.default'))->withQueryString();
 
             return view('languagepack.wordlist', [
                 'completedSteps' => ['lang_info', 'tiles', 'wordlist'],
@@ -157,8 +159,9 @@ class WordlistController extends BaseItemController
         $validationErrors = $validationService->handle(TabEnum::WORD);
 
         $itemsCollection = Word::where('languagepackid', $languagePack->id)
+            ->searchText(['value'])
             ->orderByConfig($languagePack, 'word_orderby')
-            ->paginate(config('pagination.default'));
+            ->paginate(config('pagination.default'))->withQueryString();
 
         if (!empty($validationErrors)) {
             session()->flash('validationErrors', $validationErrors);
