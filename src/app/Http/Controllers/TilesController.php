@@ -15,6 +15,7 @@ use App\Services\ValidationService;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use App\Services\ParseWordsIntoTilesService;
 
 class TilesController extends BaseItemController
@@ -40,12 +41,12 @@ class TilesController extends BaseItemController
      */
     public function edit(LanguagePack $languagePack, string $tile = null)
     {           
-        $orderBy = Tile::getOrderByValue($languagePack, 'tile_orderby');  
+        $orderBy = Tile::getOrderByValue($languagePack, 'tile_orderby', 'id');
         $tiles = Tile::where('languagepackid', $languagePack->id)
         ->when(!empty($tile), function ($query) use ($tile) {
             return $query->where('value', $tile);
         })
-        ->orderByConfig($languagePack, 'tile_orderby')
+        ->tileViewOrder($languagePack)
         ->paginate(config('pagination.default'));
 
         $validationErrors = null;
@@ -77,7 +78,7 @@ class TilesController extends BaseItemController
                 $normalizedTileValue = $this->normalizeSpacePlaceholderForStorage($tile);
                 $insert[$key]['languagepackid'] = $languagePack->id;
                 $insert[$key]['value'] = $normalizedTileValue;
-                $insert[$key]['upper'] = $this->normalizeSpacePlaceholderForStorage(strtoupper($tile));
+                $insert[$key]['upper'] = $this->normalizeSpacePlaceholderForStorage(mb_convert_case($tile, MB_CASE_TITLE, 'UTF-8'));
             }
         }
 
@@ -90,6 +91,7 @@ class TilesController extends BaseItemController
 
     public function update(LanguagePack $languagePack, Request $request)
     {
+        $request->validate(['orderBy' => 'required|in:value,id']);
         $items = $request->all()['items'];   
                
         $fileRules = 'mimes:mp3|max:' . (ValidationService::MAX_AUDIO_BYTES / 1024);
@@ -134,7 +136,7 @@ class TilesController extends BaseItemController
             ['languagepackid' => $languagePack->id, 'name' => 'tile_orderby'],
             ['value' => $request->orderBy]
         );
-        $orderBy = Tile::getOrderByValue($languagePack, 'tile_orderby');
+        $orderBy = Tile::getOrderByValue($languagePack, 'tile_orderby', 'id');
 
         DB::transaction(function() use($items, $fileRules, $languagePack) {
             $fileUploadService = app(FileUploadService::class);
@@ -142,8 +144,10 @@ class TilesController extends BaseItemController
             foreach($items as $key => $tile) {
 
                 $fileModel1 = $fileUploadService->handle($tile, 'tile', 1, $fileRules, 'mp3');
-                $fileModel2 = $fileUploadService->handle($tile, 'tile', 2, $fileRules, 'mp3');
-                $fileModel3 = $fileUploadService->handle($tile, 'tile', 3, $fileRules, 'mp3');
+                $removeType2 = ($tile['remove_type2'] ?? '0') === '1';
+                $removeType3 = ($tile['remove_type3'] ?? '0') === '1';
+                $fileModel2 = $removeType2 ? null : $fileUploadService->handle($tile, 'tile', 2, $fileRules, 'mp3');
+                $fileModel3 = $removeType3 ? null : $fileUploadService->handle($tile, 'tile', 3, $fileRules, 'mp3');
                 
                 $updateData = [
                     'upper' => $this->normalizeSpacePlaceholderForStorage($tile['upper'] ?? null),
@@ -153,12 +157,12 @@ class TilesController extends BaseItemController
                     'or_2' => $this->normalizeSpacePlaceholderForStorage($tile['or_2'] ?? null),
                     'or_3' => $this->normalizeSpacePlaceholderForStorage($tile['or_3'] ?? null),
                     'file_id' => $tile['file_id'] ?? null,
-                    'type2' => $tile['type2'],
-                    'file2_id' => $tile['file2_id'] ?? null,
-                    'stage2' => $tile['stage2'] ?? null,
-                    'type3' => $tile['type3'],
-                    'file3_id' => $tile['file3_id'] ?? null,
-                    'stage3' => $tile['stage3'] ?? null,                    
+                    'type2' => $removeType2 ? null : ($tile['type2'] ?? null),
+                    'file2_id' => $removeType2 ? null : ($tile['file2_id'] ?? null),
+                    'stage2' => $removeType2 ? null : ($tile['stage2'] ?? null),
+                    'type3' => $removeType3 ? null : ($tile['type3'] ?? null),
+                    'file3_id' => $removeType3 ? null : ($tile['file3_id'] ?? null),
+                    'stage3' => $removeType3 ? null : ($tile['stage3'] ?? null),
                 ];                
                 
                 if (isset($fileModel1->id)) {
@@ -171,7 +175,7 @@ class TilesController extends BaseItemController
                     $updateData['file3_id'] = $fileModel3->id;
                 }
 
-                Tile::where(['id' => $tile['id']])
+                Tile::where(['id' => $tile['id'], 'languagepackid' => $languagePack->id])
                 ->update($updateData);
             }
         });
@@ -179,7 +183,7 @@ class TilesController extends BaseItemController
         $items = $request->all()['items'];
         $deleteFlags = Arr::pluck($items, 'delete');
         if (!empty(array_filter($deleteFlags))) {
-            $itemsCollection = Tile::orderByConfig($languagePack, 'tile_orderby')
+            $itemsCollection = Tile::tileViewOrder($languagePack)
                 ->where('languagepackid', $languagePack->id)
                 ->with(['file', 'file2', 'file3'])
                 ->paginate(config('pagination.default'));
@@ -198,7 +202,7 @@ class TilesController extends BaseItemController
         $validationErrors = $validationService->handle(TabEnum::TILE);
 
         $itemsCollection = Tile::where('languagepackid', $languagePack->id)
-            ->orderByConfig($languagePack, 'tile_orderby')
+            ->tileViewOrder($languagePack)
             ->with(['file', 'file2', 'file3'])
             ->paginate(config('pagination.default'));
 
@@ -220,6 +224,46 @@ class TilesController extends BaseItemController
         session()->flash('success', 'Records updated successfully');
 
         return redirect(url('/languagepack/tiles/' . $languagePack->id) . '?' . http_build_query(request()->query()));
+    }
+
+    public function reorder(LanguagePack $languagePack)
+    {
+        return view('languagepack.tiles-reorder', [
+            'languagePack' => $languagePack,
+            'completedSteps' => ['lang_info', 'tiles'],
+            'tiles' => Tile::where('languagepackid', $languagePack->id)->appOrder()->get(),
+        ]);
+    }
+
+    public function saveOrder(LanguagePack $languagePack, Request $request)
+    {
+        $request->validate(['order' => 'required|json', 'original_order' => 'required|json']);
+        $order = json_decode($request->input('order'), true);
+        $original = json_decode($request->input('original_order'), true);
+
+        DB::transaction(function () use ($languagePack, $order, $original) {
+            LanguagePack::whereKey($languagePack->id)->lockForUpdate()->firstOrFail();
+            $tiles = Tile::where('languagepackid', $languagePack->id)->appOrder()->get();
+            $current = $tiles->pluck('id')->map(fn ($id) => (string) $id)->all();
+            if (!is_array($order) || !array_is_list($order) || !is_array($original) || !array_is_list($original)
+                || collect($order)->contains(fn ($id) => !is_string($id) || !ctype_digit($id))
+                || collect($original)->contains(fn ($id) => !is_string($id) || !ctype_digit($id))) {
+                throw ValidationException::withMessages(['order' => __('Invalid tile order.')]);
+            }
+            $sortedOrder = $order;
+            $sortedCurrent = $current;
+            sort($sortedOrder);
+            sort($sortedCurrent);
+            if ($original !== $current || $sortedOrder !== $sortedCurrent) {
+                throw ValidationException::withMessages(['order' => __('The tile list has changed. Reload the page and try again.')]);
+            }
+            $positions = $tiles->map(fn ($tile) => $tile->app_order ?? $tile->id)->all();
+            foreach ($order as $index => $id) {
+                Tile::where('languagepackid', $languagePack->id)->whereKey($id)->update(['app_order' => $positions[$index]]);
+            }
+        });
+
+        return redirect()->route('tiles.reorder', $languagePack)->with('success', __('App Order saved.'));
     }
 
     public function words(string $languagePack)

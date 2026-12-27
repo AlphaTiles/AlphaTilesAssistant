@@ -226,7 +226,7 @@ class GenerateZipExportService
     {
         $tiles = Tile::where('languagepackid', $this->languagePack->id)
             ->with(['file', 'file2', 'file3'])
-            ->orderByConfig($this->languagePack, 'tile_orderby')
+            ->appOrder()
             ->get();
         $fileContent = "tiles\tOr1\tOr2\tOr3\tType\tAudioName\tUpper\t" .
                         "Type2\tAudioName2\tType3\tAudioName3\t" .

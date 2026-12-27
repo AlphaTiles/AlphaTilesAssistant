@@ -89,8 +89,9 @@ $tabEnum = TabEnum::TILE;
 	@method('PATCH')
 	@if(count($items) > 0)
 		<p>
-			<input type="radio" name="orderBy" value="value" {{ $orderby == 'value' ? 'checked' : '' }} onChange="this.form.submit();"> {{ __('Order by Tile') }}
-			<input type="radio" name="orderBy" value="id" {{ $orderby == 'id' ? 'checked' : '' }} onChange="this.form.submit();"> {{ __('Added Order') }}
+			<input type="radio" name="orderBy" value="value" {{ $orderby == 'value' ? 'checked' : '' }} onChange="this.form.submit();"> {{ __('Sort Tiles A to Z') }}
+			<input type="radio" name="orderBy" value="id" {{ $orderby == 'id' ? 'checked' : '' }} onChange="this.form.submit();"> {{ __('App Order') }}
+			<a href="{{ route('tiles.reorder', $languagePack) }}" class="btn btn-sm btn-secondary ml-2 no-underline" onclick="event.preventDefault(); autoSavePage(this.href);">{{ __('Reorder tiles') }}</a>
 		</p>
 		<div>
 			<table class="table table-compact w-full">
@@ -246,10 +247,9 @@ $tabEnum = TabEnum::TILE;
 
 @section('scripts')
 <script>	
-function addType(key, nr) {
+function addType(event, key, nr) {
 	var typeId = 'type' + key + '_' + nr;
-	var addLink = document.getElementById('add_' + typeId);
-	addLink.style.display = 'none';
+	document.getElementById('remove_' + typeId).value = '0';
 	var showType = document.getElementById('show_' + typeId);
 	showType.classList.remove('hidden');
 
@@ -261,12 +261,33 @@ function addType(key, nr) {
 	var showStage = document.getElementById(stageId);
 	showStage.classList.remove('hidden');
 
-	if(nr === 2) {
-		var addSecondLink = document.getElementById('add_type' + key + '_3');
-		addSecondLink.classList.remove('hidden');
-	}
+	updateAddTypeLinks(key);
 
 	event.preventDefault();
+}
+
+function removeType(key, nr) {
+	var typeId = 'type' + key + '_' + nr;
+	document.getElementById('remove_' + typeId).value = '1';
+	var typeRow = document.getElementById('show_' + typeId);
+	typeRow.querySelector('select').value = '';
+	typeRow.classList.add('hidden');
+	var fileRow = document.getElementById('show_file' + key + '_' + nr);
+	fileRow.classList.add('hidden');
+	fileRow.querySelectorAll('input[type="file"]').forEach(input => input.value = '');
+	fileRow.querySelectorAll('input[type="hidden"]').forEach(input => input.remove());
+	fileRow.querySelectorAll('audio, img').forEach(preview => preview.remove());
+	var stageRow = document.getElementById('stage' + key + '_' + nr);
+	stageRow.classList.add('hidden');
+	stageRow.querySelector('input').value = '';
+	updateAddTypeLinks(key);
+}
+
+function updateAddTypeLinks(key) {
+	var hasSecond = !document.getElementById('show_type' + key + '_2').classList.contains('hidden');
+	var hasThird = !document.getElementById('show_type' + key + '_3').classList.contains('hidden');
+	document.getElementById('add_type' + key + '_2').classList.toggle('hidden', hasSecond);
+	document.getElementById('add_type' + key + '_3').classList.toggle('hidden', !hasSecond || hasThird);
 }
 
 function showTileInfo(languagePackId, tileId) {
