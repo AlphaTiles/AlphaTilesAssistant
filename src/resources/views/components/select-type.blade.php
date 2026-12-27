@@ -11,7 +11,10 @@ $hideAddLinkClass = (!empty($tile->{$typeField}) || ($nr === 3 && empty($tile->t
 @if($nr > 1)
     <?php $hideTypeSelectionClass = empty($tile->{$typeField}) ? 'hidden' : ''; ?>
     <input type="hidden" id="remove_type{{ $key }}_{{ $nr }}" name="items[{{ $key }}][remove_type{{ $nr }}]" value="0">
-    <div id="add_type{{ $key }}_{{ $nr }}" class="{{$hideAddLinkClass}} text-xs"><a href="#" onclick="addType(event, {{ $key }}, {{ $nr }})">{{ __('Add type') }}</a> <a href="#" onClick="openAlert('{{ __('Additional types') }}', '{{ __('In most cases, setup for multi-function symbols is not necessary. See this YouTube <a href=\'https://www.youtube.com/watch?v=s-HAUAc6tAg\' target=\'_blank\'>video</a> for more information.') }}');"><i class="fa-solid fa-circle-info"></i></a></div>
+    <div id="add_type{{ $key }}_{{ $nr }}" class="{{$hideAddLinkClass}} text-xs">
+        <a href="#" onclick="addType(event, {{ $key }}, {{ $nr }})">{{ __('Add type') }}</a>
+        <button type="button" aria-label="{{ __('Additional types') }}" data-title="{{ __('Additional types') }}" data-help="{{ __('In most cases, setup for multi-function symbols is not necessary. See this YouTube <a href=\'https://www.youtube.com/watch?v=s-HAUAc6tAg\' target=\'_blank\'>video</a> for more information.') }}" onclick="openAlert(this.dataset.title, this.dataset.help)"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+    </div>
 @endif
 <div id="show_type{{ $key }}_{{ $nr }}" class="{{$hideTypeSelectionClass}} h-7">
     {{ $nr }}:
