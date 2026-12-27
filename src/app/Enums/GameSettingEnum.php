@@ -70,7 +70,7 @@ enum GameSettingEnum: string
     public function label(): string
     {
         return match ($this) {
-            self::SCAN_SETTING       => __('Game 001 Scan Setting'),
+            self::SCAN_SETTING       => __('Romania: Scan Setting'),
             self::HAS_TILE_AUDIO    =>  __('Has tile audio'),
             self::AFTER_12_TRACKERS => __('After 12 checked trackers'),
             self::SYLLABLE_AUDIO => __('Has syllable audio'),            
@@ -84,8 +84,8 @@ enum GameSettingEnum: string
             self::CHILE_GUESS_COUNT => __('Chile base guess count'),
             self::CHILE_MIN_WORD_LENGTH => __('Chile minimum word length'),
             self::CHILE_MAX_WORD_LENGTH => __('Chile maximum word length'),
-            self::BOLD_NON_INITIAL_TILES => __('Game 001 bold non-initial tiles'),
-            self::BOLD_INITIAL_TILES => __('Game 001 bold initial tiles'),
+            self::BOLD_NON_INITIAL_TILES => __('Romania: Apply Bold Yellow to Non-Initial Focus Tiles'),
+            self::BOLD_INITIAL_TILES => __('Romania: Apply Bold Yellow to Initial Focus Tiles'),
             self::SHARE_LINK => __('Share link'),
             self::GOOGLE_SERVICES_JSON => __('Google Services JSON'),
             self::APP_ID => __('App ID'),
