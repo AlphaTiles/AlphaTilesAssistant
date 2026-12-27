@@ -144,8 +144,10 @@ class TilesController extends BaseItemController
             foreach($items as $key => $tile) {
 
                 $fileModel1 = $fileUploadService->handle($tile, 'tile', 1, $fileRules, 'mp3');
-                $fileModel2 = $fileUploadService->handle($tile, 'tile', 2, $fileRules, 'mp3');
-                $fileModel3 = $fileUploadService->handle($tile, 'tile', 3, $fileRules, 'mp3');
+                $removeType2 = ($tile['remove_type2'] ?? '0') === '1';
+                $removeType3 = ($tile['remove_type3'] ?? '0') === '1';
+                $fileModel2 = $removeType2 ? null : $fileUploadService->handle($tile, 'tile', 2, $fileRules, 'mp3');
+                $fileModel3 = $removeType3 ? null : $fileUploadService->handle($tile, 'tile', 3, $fileRules, 'mp3');
                 
                 $updateData = [
                     'upper' => $this->normalizeSpacePlaceholderForStorage($tile['upper'] ?? null),
@@ -155,12 +157,12 @@ class TilesController extends BaseItemController
                     'or_2' => $this->normalizeSpacePlaceholderForStorage($tile['or_2'] ?? null),
                     'or_3' => $this->normalizeSpacePlaceholderForStorage($tile['or_3'] ?? null),
                     'file_id' => $tile['file_id'] ?? null,
-                    'type2' => $tile['type2'],
-                    'file2_id' => $tile['file2_id'] ?? null,
-                    'stage2' => $tile['stage2'] ?? null,
-                    'type3' => $tile['type3'],
-                    'file3_id' => $tile['file3_id'] ?? null,
-                    'stage3' => $tile['stage3'] ?? null,                    
+                    'type2' => $removeType2 ? null : ($tile['type2'] ?? null),
+                    'file2_id' => $removeType2 ? null : ($tile['file2_id'] ?? null),
+                    'stage2' => $removeType2 ? null : ($tile['stage2'] ?? null),
+                    'type3' => $removeType3 ? null : ($tile['type3'] ?? null),
+                    'file3_id' => $removeType3 ? null : ($tile['file3_id'] ?? null),
+                    'stage3' => $removeType3 ? null : ($tile['stage3'] ?? null),
                 ];                
                 
                 if (isset($fileModel1->id)) {
