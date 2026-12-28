@@ -110,6 +110,7 @@ return [
     'available_locales' => [
         'en' => 'English',
         'es' => 'Español',
+        'fr' => 'Français',
     ],
 
     /*
