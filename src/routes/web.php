@@ -45,6 +45,7 @@ Route::get('/locale/{locale}', function (string $locale) {
 
 Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/admin/languagepacks', [AdminController::class, 'languagePacks'])->name('admin.languagepacks');
+    Route::post('/admin/languagepacks/{languagepack}/owner/{user}', [AdminController::class, 'transferOwnership'])->name('admin.languagepacks.transferOwnership');
 });
 
 Route::middleware(['auth', 'authorize.languagepack'])->group(function () {

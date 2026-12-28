@@ -66,6 +66,15 @@
                     <td>{{ $collaborator->user->email }}</td>
                     <td>{{ __('Collaborator') }}</td>
                     <td>
+                        @if(auth()->user()->isAdmin() && $collaborator->user_id !== $languagepack->user_id)
+                        <form action="{{ route('admin.languagepacks.transferOwnership', [$languagepack, $collaborator->user]) }}" method="POST" class="inline">
+                            @csrf
+                            <button type="submit" class="btn btn-primary btn-sm"
+                                    onclick="return confirm('{{ __('Transfer ownership to this collaborator? The current owner will remain a collaborator.') }}')">
+                                {{ __('Make Owner') }}
+                            </button>
+                        </form>
+                        @endif
                         <form action="{{ route('languagepack.removeUser', [$languagepack, $collaborator->user]) }}" 
                               method="POST" 
                               class="inline">

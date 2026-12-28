@@ -3,6 +3,13 @@
 // Add user-facing changes here as they are released. The dashboard shows the last 30 days.
 return [
     [
+        'date' => '2026-12-28',
+        'changes' => [
+            'Admins can transfer language pack ownership to a collaborator; the previous owner remains a collaborator.',
+            'French translation is now available.',
+        ],
+    ],
+    [
         'date' => '2026-12-27',
         'changes' => [
             'Search is available on the Tiles, Wordlist, Syllables and Games pages.',

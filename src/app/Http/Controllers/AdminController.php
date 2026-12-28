@@ -3,10 +3,29 @@
 namespace App\Http\Controllers;
 
 use App\Models\LanguagePack;
+use App\Models\User;
 use App\Enums\LangInfoEnum;
+use Illuminate\Support\Facades\DB;
 
 class AdminController extends Controller
 {
+    public function transferOwnership(LanguagePack $languagepack, User $user)
+    {
+        DB::transaction(function () use ($languagepack, $user) {
+            $pack = LanguagePack::whereKey($languagepack->id)->lockForUpdate()->firstOrFail();
+            $collaborator = $pack->collaborators()->where('user_id', $user->id)->first();
+
+            abort_unless($collaborator && $pack->user_id !== $user->id, 404);
+
+            $previousOwnerId = $pack->user_id;
+            $pack->update(['user_id' => $user->id]);
+            $collaborator->delete();
+            $pack->collaborators()->firstOrCreate(['user_id' => $previousOwnerId]);
+        });
+
+        return back()->with('success', __('Ownership transferred successfully.'));
+    }
+
     /**
      * Create a new controller instance.
      *
