@@ -7,6 +7,7 @@ use App\Enums\GameSettingEnum;
 use App\Models\User;
 use App\Rules\GoogleServicesJson;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreGameSettingsRequest extends FormRequest
 {
@@ -50,6 +51,7 @@ class StoreGameSettingsRequest extends FormRequest
             'settings.combining_tile_base' => 'present|string',
             'settings.minimum_splash_milliseconds' => 'required|integer|min:0',
             'settings.mexico_memory_milliseconds' => 'required|integer|min:0',
+            'settings.font' => ['required', Rule::in(array_keys(GameSettingEnum::FONT->options()))],
             'settings.' . GameSettingEnum::APP_AVAILABILITY->value => 'required|in:App available,Testing,In progress',
             'btnNext' => 'sometimes',
         ] + $requiredSettings;

@@ -35,6 +35,7 @@ enum GameSettingEnum: string
     case COMBINING_TILE_BASE = 'combining_tile_base';
     case MINIMUM_SPLASH_MILLISECONDS = 'minimum_splash_milliseconds';
     case MEXICO_MEMORY_MILLISECONDS = 'mexico_memory_milliseconds';
+    case FONT = 'font';
 
     public function defaultValue(): string
     {
@@ -63,6 +64,7 @@ enum GameSettingEnum: string
             self::COMBINING_TILE_BASE => ' ',
             self::MINIMUM_SPLASH_MILLISECONDS => 0,
             self::MEXICO_MEMORY_MILLISECONDS => 800,
+            self::FONT => 'andikanewbasic',
             default                 => '',
         };
     }
@@ -96,6 +98,7 @@ enum GameSettingEnum: string
             self::COMBINING_TILE_BASE => __('Stand-in base for combining tiles'),
             self::MINIMUM_SPLASH_MILLISECONDS => __('Minimum milliseconds on splash screen'),
             self::MEXICO_MEMORY_MILLISECONDS => __('Mexico: View memory cards for _ milliseconds'),
+            self::FONT => __('Font'),
         };
     }
 
@@ -156,6 +159,7 @@ enum GameSettingEnum: string
             self::COMBINING_TILE_BASE => '20. Stand-in base for combining tiles',
             self::MINIMUM_SPLASH_MILLISECONDS => '21. Minimum milliseconds on splash screen',
             self::MEXICO_MEMORY_MILLISECONDS => '22. View memory cards for _ milliseconds',
+            self::FONT => '23. Font',
             default => null,
         };
     }
@@ -188,6 +192,7 @@ enum GameSettingEnum: string
             self::ADDITIONAL_ATTEMPTS => FieldTypeEnum::CHECKBOX,
             self::ITALY_DECK_SIZE, self::MINIMUM_SPLASH_MILLISECONDS, self::MEXICO_MEMORY_MILLISECONDS => FieldTypeEnum::NUMBER,
             self::WORD_SEARCH_SELECTION_METHOD => FieldTypeEnum::DROPDOWN,
+            self::FONT => FieldTypeEnum::DROPDOWN,
             default                 => FieldTypeEnum::INPUT
         };
     }
@@ -223,6 +228,19 @@ enum GameSettingEnum: string
                 'In progress' => 'In progress',
             ],
             self::WORD_SEARCH_SELECTION_METHOD => ['1' => '1', '2' => '2'],
+            self::FONT => [
+                'andika' => 'andika',
+                'andikanewbasic' => 'andikanewbasic',
+                'charissil' => 'charissil',
+                'charissil_lit_amarea' => 'charissil_lit_amarea',
+                'kayphodu' => 'kayphodu',
+                'khmerbusrabunong' => 'khmerbusra bunong',
+                'noto_sans_hk' => 'noto_sans_hk',
+                'notonastaliqurdu_bold' => 'notonastaliqurdu_bold',
+                'notosansarabic' => 'notosansarabic',
+                'scheherazade_new' => 'scheherazade_new',
+                'suranna_ui' => 'suranna_ui',
+            ],
             default                 => null
         };
     }

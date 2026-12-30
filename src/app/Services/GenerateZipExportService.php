@@ -118,8 +118,9 @@ class GenerateZipExportService
             $zip->addFile($publicGoogleServices, "{$zipFileName}/google-services.json");
         }
 
-        $fontPath = resource_path('font');
-        $this->addFolderToZip($fontPath, $zip, "{$zipFileName}/res/font/");
+        foreach (app(SelectedFont::class)->files($this->languagePack) as $name => $path) {
+            $zip->addFile($path, "{$zipFileName}/res/font/{$name}");
+        }
 
         $avatarPath = resource_path('images/avatars');
         $this->addFolderToZip($avatarPath, $zip, "{$zipFileName}/res/drawable/");
@@ -203,7 +204,7 @@ class GenerateZipExportService
         $fileContent = "{$headerValues[0]}\t{$headerValues[1]}\n";
         $settings = app($repositoryClass)->getSettings(false, $this->languagePack);
         foreach ($settings as $setting) {
-            if($setting['name'] === GameSettingEnum::SHARE_LINK->value) {
+            if($setting['export_key'] === null) {
                 continue;
             }
 
