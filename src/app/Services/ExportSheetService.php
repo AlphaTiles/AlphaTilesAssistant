@@ -677,6 +677,7 @@ $this->clearAndAddValuesToSheet($spreadsheetId, $sheetAndRange, $values);
     
     private function createFontFolder()
     {
+        $files = app(SelectedFont::class)->files($this->languagePack);
         $folderName = 'font';
         $oldFolderId = $this->googleService->folderExists($folderName, $this->exportFolderId);
         if($oldFolderId) {
@@ -684,14 +685,7 @@ $this->clearAndAddValuesToSheet($spreadsheetId, $sheetAndRange, $values);
         }        
         $fontFolderId = $this->googleService->createFolder($folderName, $this->exportFolderId, true);        
 
-        $fontPath = resource_path('font');
-        $files = scandir($fontPath);
-        foreach ($files as $file) {
-            if ($file === '.' || $file === '..') {
-                continue;
-            }
-
-            $filePath = $fontPath . DIRECTORY_SEPARATOR . $file;
+        foreach ($files as $file => $filePath) {
             if (is_file($filePath)) {
                 $content = file_get_contents($filePath);
                 $originalMime = $this->getMimeTypeForFont($filePath) ?? mime_content_type($filePath);
@@ -727,6 +721,7 @@ $this->clearAndAddValuesToSheet($spreadsheetId, $sheetAndRange, $values);
                     }
                 } catch (Exception $e) {
                     $this->logService->handle('Failed to upload font ' . $file . ': ' . $e->getMessage(), ExportStatus::FAILED);
+                    throw $e;
                 }
             }
         }

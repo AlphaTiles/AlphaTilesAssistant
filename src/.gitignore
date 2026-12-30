@@ -3,6 +3,7 @@
 /public/storage
 /public/blog_images
 /storage/*.key
+/resources/font
 /vendor
 .env
 .env.backup

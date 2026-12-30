@@ -98,6 +98,7 @@ class GameSettingsControllerTest extends TestCase
             GameSettingEnum::COMBINING_TILE_BASE->value => ' ',
             GameSettingEnum::MINIMUM_SPLASH_MILLISECONDS->value => '0',
             GameSettingEnum::MEXICO_MEMORY_MILLISECONDS->value => '800',
+            GameSettingEnum::FONT->value => 'andikanewbasic',
         ] as $name => $value) {
             $this->assertDatabaseHas('game_settings', [
                 'languagepackid' => $this->languagePack->id,
@@ -117,6 +118,25 @@ class GameSettingsControllerTest extends TestCase
         $this->actingAs($this->user)
             ->post("/languagepack/game_settings/{$this->languagePack->id}", $payload)
             ->assertSessionHasErrors(['settings.italy_deck_size', 'settings.word_search_selection_method']);
+    }
+
+    public function test_font_can_be_selected_and_invalid_fonts_are_rejected(): void
+    {
+        $payload = $this->buildPayload('');
+        unset($payload['settings']['app_id']);
+        $payload['settings']['font'] = 'scheherazade_new';
+
+        $this->actingAs($this->user)->post("/languagepack/game_settings/{$this->languagePack->id}", $payload)
+            ->assertSessionDoesntHaveErrors();
+        $this->assertDatabaseHas('game_settings', [
+            'languagepackid' => $this->languagePack->id,
+            'name' => 'font',
+            'value' => 'scheherazade_new',
+        ]);
+
+        $payload['settings']['font'] = '../invalid';
+        $this->actingAs($this->user)->post("/languagepack/game_settings/{$this->languagePack->id}", $payload)
+            ->assertSessionHasErrors('settings.font');
     }
 
     private function buildPayload(string $appId): array

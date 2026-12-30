@@ -3,6 +3,10 @@
 // Add user-facing changes here as they are released. The dashboard shows the last 30 days.
 return [
     [
+        'date' => '2026-12-30',
+        'changes' => ['Choose a font for your app in Game Settings.'],
+    ],
+    [
         'date' => '2026-12-28',
         'changes' => [
             'Admins can transfer language pack ownership to a collaborator; the previous owner remains a collaborator.',
