@@ -130,6 +130,38 @@ class GoogleService
         return $response->getBody()->getContents();
     }
 
+    /** Read a worksheet from the Google Sheet or XLSX file in an export folder. */
+    public function readExportWorksheet(array $files, string $worksheet): array
+    {
+        $sheet = collect($files)->last(fn ($file) => $file->getMimeType() === 'application/vnd.google-apps.spreadsheet');
+        if ($sheet) {
+            $this->ensureValidToken();
+            $sheets = new \Google\Service\Sheets($this->client);
+            return $sheets->spreadsheets_values->get($sheet->getId(), $worksheet)->getValues() ?? [];
+        }
+        $xlsx = collect($files)->last(fn ($file) => strtolower(pathinfo($file->getName(), PATHINFO_EXTENSION)) === 'xlsx');
+        if (!$xlsx) {
+            throw new \RuntimeException(__('No Google Sheet or XLSX file found in the selected folder.'));
+        }
+        $path = tempnam(sys_get_temp_dir(), 'tiles-sheet-');
+        if ($path === false) {
+            throw new \RuntimeException(__('Could not read the spreadsheet.'));
+        }
+        try {
+            if (file_put_contents($path, $this->downloadFileContents($xlsx->getId())) === false) {
+                throw new \RuntimeException(__('Could not read the spreadsheet.'));
+            }
+            $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($path);
+            $tab = $spreadsheet->getSheetByName($worksheet);
+            if (!$tab) {
+                throw new \RuntimeException(__('The gametiles sheet was not found.'));
+            }
+            return $tab->toArray();
+        } finally {
+            @unlink($path);
+        }
+    }
+
     /**
      * List folders for the in-app Drive folder browser.
      *

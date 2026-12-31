@@ -46,7 +46,8 @@ class MediaImportTest extends TestCase
 
         $result = app(MediaImporter::class)->import($pack, $drive, 'root', ['audio']);
 
-        $this->assertSame(['updated' => 1, 'errors' => []], $result);
+        $this->assertSame(1, $result['updated']);
+        $this->assertCount(1, $result['errors']);
         $word->refresh();
         $this->assertNotEquals($old->id, $word->audiofile_id);
         $this->assertNull($word->imagefile_id);
@@ -101,6 +102,9 @@ class MediaImportTest extends TestCase
         $drive->shouldReceive('listFiles')->with('root')->once()->andReturn([
             $folder('tiles', 'audio_tiles_optional'), $folder('syllables', 'audio_syllables_optional'),
         ]);
+        $drive->shouldReceive('readExportWorksheet')->with(Mockery::type('array'), 'gametiles')->once()->andReturn([
+            ['tiles'], [$tile->value, '', '', '', 'C', 'first', '', 'C', 'second', 'C', 'third'],
+        ]);
         $drive->shouldReceive('listFiles')->with('tiles')->once()->andReturn([
             new DriveFile(['id' => 'first', 'name' => 'first.mp3']),
             new DriveFile(['id' => 'second', 'name' => 'second.mp3']),
@@ -125,6 +129,25 @@ class MediaImportTest extends TestCase
         $this->assertSame('audio-syllable', Storage::disk('public')->get("languagepacks/{$pack->id}/res/raw/old-syllable.mp3"));
     }
 
+    public function test_tile_audio_uses_sheet_audio_name_even_when_the_tile_has_no_existing_file(): void
+    {
+        Storage::fake('public');
+        $pack = LanguagePack::factory()->create();
+        $tile = Tile::factory()->create(['languagepackid' => $pack->id, 'value' => 'a']);
+        $drive = Mockery::mock(GoogleService::class);
+        $drive->shouldReceive('listFiles')->with('root')->andReturn([
+            new DriveFile(['id' => 'tiles', 'name' => 'audio_tiles_optional', 'mimeType' => 'application/vnd.google-apps.folder']),
+        ]);
+        $drive->shouldReceive('readExportWorksheet')->with(Mockery::type('array'), 'gametiles')->andReturn([
+            ['tiles'], ['a', '', '', '', 'C', 'new-audio'],
+        ]);
+        $drive->shouldReceive('listFiles')->with('tiles')->andReturn([new DriveFile(['id' => 'a', 'name' => 'new-audio.mp3'])]);
+        $drive->shouldReceive('downloadFileContents')->with('a')->once()->andReturn('updated audio');
+        $result = app(MediaImporter::class)->import($pack, $drive, 'root', ['tile_audio']);
+        $this->assertSame(['updated' => 1, 'errors' => []], $result);
+        $this->assertSame('new-audio.mp3', $tile->fresh()->file->name);
+    }
+
     public function test_duplicate_tile_export_names_are_not_guessed(): void
     {
         $pack = LanguagePack::factory()->create();
@@ -133,11 +156,12 @@ class MediaImportTest extends TestCase
         $file->type = 'audio';
         $file->file_path = "/storage/languagepacks/{$pack->id}/res/raw/shared.mp3";
         $file->save();
-        Tile::factory()->count(2)->create(['languagepackid' => $pack->id, 'file_id' => $file->id]);
+        Tile::factory()->count(2)->create(['languagepackid' => $pack->id, 'value' => 'a', 'file_id' => $file->id]);
         $drive = Mockery::mock(GoogleService::class);
         $drive->shouldReceive('listFiles')->with('root')->andReturn([
             new DriveFile(['id' => 'tiles', 'name' => 'audio_tiles_optional', 'mimeType' => 'application/vnd.google-apps.folder']),
         ]);
+        $drive->shouldReceive('readExportWorksheet')->with(Mockery::type('array'), 'gametiles')->andReturn([['tiles'], ['a', '', '', '', 'C', 'shared']]);
         $drive->shouldReceive('listFiles')->with('tiles')->andReturn([new DriveFile(['id' => 'a', 'name' => 'shared.mp3'])]);
         $drive->shouldNotReceive('downloadFileContents');
         $result = app(MediaImporter::class)->import($pack, $drive, 'root', ['tile_audio']);

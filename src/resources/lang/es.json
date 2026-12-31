@@ -445,5 +445,13 @@
     "Ambiguous filename :name; no file was imported for it.": "El nombre de archivo :name es ambiguo; no se importó ningún archivo para él.",
     "File must be non-empty and no larger than :limit bytes.": "El archivo no puede estar vacío ni superar los :limit bytes.",
     "File is not a valid image.": "El archivo no es una imagen válida.",
-    "Could not save the file.": "No se pudo guardar el archivo."
+    "Could not save the file.": "No se pudo guardar el archivo.",
+    ":count files in :folder did not match existing media and were not imported.": ":count archivos en :folder no coincidieron con archivos existentes y no se importaron.",
+    "Choose the Google Drive folder previously exported from this language pack. Tile audio uses the audio names in the gametiles sheet. Missing files are left unchanged.": "Elige la carpeta de Google Drive exportada anteriormente desde este paquete de idioma. El audio de fichas utiliza los nombres de audio de la hoja gametiles. Los archivos que falten no se modificarán.",
+    "No Google Sheet or XLSX file found in the selected folder.": "No se encontró ninguna hoja de Google ni archivo XLSX en la carpeta seleccionada.",
+    "Could not read the spreadsheet.": "No se pudo leer la hoja de cálculo.",
+    "The gametiles sheet was not found.": "No se encontró la hoja gametiles.",
+    "Could not import tile audio: :message": "No se pudo importar el audio de fichas: :message",
+    "Cannot uniquely match tile :tile; its audio was not imported.": "No se pudo identificar de forma única la ficha :tile; no se importó su audio.",
+    "Expected one audio file named :name; found :count.": "Se esperaba un archivo de audio llamado :name; se encontraron :count."
 }
