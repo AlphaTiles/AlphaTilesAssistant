@@ -154,7 +154,7 @@ class GoogleService
             $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($path);
             $tab = $spreadsheet->getSheetByName($worksheet);
             if (!$tab) {
-                throw new \RuntimeException(__('The gametiles sheet was not found.'));
+                throw new \RuntimeException(__('The :sheet sheet was not found.', ['sheet' => $worksheet]));
             }
             return $tab->toArray();
         } finally {

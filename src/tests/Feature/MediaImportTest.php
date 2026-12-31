@@ -37,17 +37,18 @@ class MediaImportTest extends TestCase
         $word->audiofile_id = $old->id;
         $word->save();
         $folder = new DriveFile(['id' => 'audio-folder', 'name' => 'audio_words', 'mimeType' => 'application/vnd.google-apps.folder']);
-        $incoming = new DriveFile(['id' => 'audio-file', 'name' => 'word_999.mp3']);
+        $incoming = new DriveFile(['id' => 'audio-file', 'name' => 'spoken-hello.mp3']);
         $unrelated = new DriveFile(['id' => 'other', 'name' => 'word_' . str_pad($otherWord->id, 3, '0', STR_PAD_LEFT) . '.mp3']);
         $drive = Mockery::mock(GoogleService::class);
         $drive->shouldReceive('listFiles')->with('root')->once()->andReturn([$folder]);
+        $drive->shouldReceive('readExportWorksheet')->with(Mockery::type('array'), 'wordlist')->once()->andReturn([['FileName', 'Word'], ['spoken-hello', $word->value]]);
         $drive->shouldReceive('listFiles')->with('audio-folder')->once()->andReturn([$incoming, $unrelated]);
         $drive->shouldReceive('downloadFileContents')->with('audio-file')->once()->andReturn('new audio');
 
         $result = app(MediaImporter::class)->import($pack, $drive, 'root', ['audio']);
 
         $this->assertSame(1, $result['updated']);
-        $this->assertCount(1, $result['errors']);
+        $this->assertSame([], $result['errors']);
         $word->refresh();
         $this->assertNotEquals($old->id, $word->audiofile_id);
         $this->assertNull($word->imagefile_id);
@@ -63,6 +64,7 @@ class MediaImportTest extends TestCase
         $folder = new DriveFile(['id' => 'images', 'name' => 'images_words', 'mimeType' => 'application/vnd.google-apps.folder']);
         $drive = Mockery::mock(GoogleService::class);
         $drive->shouldReceive('listFiles')->with('root')->andReturn([$folder]);
+        $drive->shouldReceive('readExportWorksheet')->with(Mockery::type('array'), 'wordlist')->andReturn([['FileName', 'Word'], [$base, $word->value]]);
         $drive->shouldReceive('listFiles')->with('images')->andReturn([
             new DriveFile(['id' => 'a', 'name' => $base . '.jpg']),
             new DriveFile(['id' => 'b', 'name' => $base . '.png']),
@@ -72,6 +74,42 @@ class MediaImportTest extends TestCase
         $this->assertSame(0, $result['updated']);
         $this->assertCount(1, $result['errors']);
         $this->assertNull($word->fresh()->imagefile_id);
+    }
+
+    public function test_word_images_and_syllable_audio_use_names_from_their_worksheets(): void
+    {
+        Storage::fake('public');
+        $pack = LanguagePack::factory()->create();
+        $word = Word::factory()->create(['languagepackid' => $pack->id, 'value' => 'hello']);
+        $syllable = Syllable::factory()->create(['languagepackid' => $pack->id, 'value' => 'ba']);
+        $folder = fn ($id, $name) => new DriveFile(['id' => $id, 'name' => $name, 'mimeType' => 'application/vnd.google-apps.folder']);
+        $drive = Mockery::mock(GoogleService::class);
+        $drive->shouldReceive('listFiles')->with('root')->once()->andReturn([$folder('images', 'images_words'), $folder('syllables', 'audio_syllables_optional')]);
+        $drive->shouldReceive('readExportWorksheet')->with(Mockery::type('array'), 'wordlist')->once()->andReturn([['filename', 'word'], ['picture-choice', 'hello']]);
+        $drive->shouldReceive('readExportWorksheet')->with(Mockery::type('array'), 'syllables')->once()->andReturn([['syllable'], ['ba', '', '', '', 'spoken-ba']]);
+        $drive->shouldReceive('listFiles')->with('images')->once()->andReturn([new DriveFile(['id' => 'image', 'name' => 'picture-choice.png'])]);
+        $drive->shouldReceive('listFiles')->with('syllables')->once()->andReturn([new DriveFile(['id' => 'audio', 'name' => 'spoken-ba.mp3'])]);
+        $drive->shouldReceive('downloadFileContents')->with('image')->once()->andReturn(base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a1sAAAAASUVORK5CYII='));
+        $drive->shouldReceive('downloadFileContents')->with('audio')->once()->andReturn('audio');
+        $result = app(MediaImporter::class)->import($pack, $drive, 'root', ['word_image', 'syllable_audio']);
+        $this->assertSame(['updated' => 2, 'errors' => []], $result);
+        $this->assertSame('picture-choice.png', $word->fresh()->imageFile->name);
+        $this->assertNull($word->fresh()->audiofile_id);
+        $this->assertSame('spoken-ba.mp3', $syllable->fresh()->file->name);
+    }
+
+    public function test_duplicate_words_are_not_matched_to_an_arbitrary_record(): void
+    {
+        $pack = LanguagePack::factory()->create();
+        Word::factory()->count(2)->create(['languagepackid' => $pack->id, 'value' => 'same']);
+        $drive = Mockery::mock(GoogleService::class);
+        $drive->shouldReceive('listFiles')->with('root')->andReturn([new DriveFile(['id' => 'audio', 'name' => 'audio_words', 'mimeType' => 'application/vnd.google-apps.folder'])]);
+        $drive->shouldReceive('readExportWorksheet')->with(Mockery::type('array'), 'wordlist')->andReturn([['FileName', 'Word'], ['sound', 'same']]);
+        $drive->shouldReceive('listFiles')->with('audio')->andReturn([new DriveFile(['id' => 'file', 'name' => 'sound.mp3'])]);
+        $drive->shouldNotReceive('downloadFileContents');
+        $result = app(MediaImporter::class)->import($pack, $drive, 'root', ['word_audio']);
+        $this->assertSame(0, $result['updated']);
+        $this->assertCount(1, $result['errors']);
     }
 
     public function test_tile_and_syllable_audio_match_the_names_used_by_drive_export(): void
@@ -110,6 +148,7 @@ class MediaImportTest extends TestCase
             new DriveFile(['id' => 'second', 'name' => 'second.mp3']),
             new DriveFile(['id' => 'third', 'name' => 'third.mp3']),
         ]);
+        $drive->shouldReceive('readExportWorksheet')->with(Mockery::type('array'), 'syllables')->once()->andReturn([['Syllable'], [$syllable->value, '', '', '', 'syllable_' . str_pad($syllable->id, 3, '0', STR_PAD_LEFT)]]);
         $drive->shouldReceive('listFiles')->with('syllables')->once()->andReturn([
             new DriveFile(['id' => 'syllable', 'name' => 'syllable_' . str_pad($syllable->id, 3, '0', STR_PAD_LEFT) . '.mp3']),
         ]);

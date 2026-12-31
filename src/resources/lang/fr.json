@@ -453,5 +453,10 @@
     "The gametiles sheet was not found.": "La feuille gametiles est introuvable.",
     "Could not import tile audio: :message": "Impossible d’importer l’audio des tuiles : :message",
     "Cannot uniquely match tile :tile; its audio was not imported.": "Impossible d’identifier de façon unique la tuile :tile ; son audio n’a pas été importé.",
-    "Expected one audio file named :name; found :count.": "Un seul fichier audio nommé :name était attendu ; :count fichier(s) trouvé(s)."
+    "Expected one audio file named :name; found :count.": "Un seul fichier audio nommé :name était attendu ; :count fichier(s) trouvé(s).",
+    "Choose the Google Drive folder previously exported from this language pack. Media names are read from the wordlist, gametiles and syllables sheets. Missing files are left unchanged.": "Choisissez le dossier Google Drive précédemment exporté depuis ce pack de langue. Les noms des fichiers sont lus dans les feuilles wordlist, gametiles et syllables. Les fichiers absents ne sont pas modifiés.",
+    "The :sheet sheet was not found.": "La feuille :sheet est introuvable.",
+    "Could not import media from :folder: :message": "Impossible d’importer les fichiers de :folder : :message",
+    "Cannot uniquely match item :value; its media was not imported.": "Impossible d’identifier de façon unique l’élément :value ; ses fichiers n’ont pas été importés.",
+    "Expected one media file for :name; found :count.": "Un seul fichier était attendu pour :name ; :count fichier(s) trouvé(s)."
 }

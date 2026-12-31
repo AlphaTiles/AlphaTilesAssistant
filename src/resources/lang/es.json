@@ -453,5 +453,10 @@
     "The gametiles sheet was not found.": "No se encontró la hoja gametiles.",
     "Could not import tile audio: :message": "No se pudo importar el audio de fichas: :message",
     "Cannot uniquely match tile :tile; its audio was not imported.": "No se pudo identificar de forma única la ficha :tile; no se importó su audio.",
-    "Expected one audio file named :name; found :count.": "Se esperaba un archivo de audio llamado :name; se encontraron :count."
+    "Expected one audio file named :name; found :count.": "Se esperaba un archivo de audio llamado :name; se encontraron :count.",
+    "Choose the Google Drive folder previously exported from this language pack. Media names are read from the wordlist, gametiles and syllables sheets. Missing files are left unchanged.": "Elige la carpeta de Google Drive exportada anteriormente desde este paquete de idioma. Los nombres de los archivos se leen de las hojas wordlist, gametiles y syllables. Los archivos que falten no se modificarán.",
+    "The :sheet sheet was not found.": "No se encontró la hoja :sheet.",
+    "Could not import media from :folder: :message": "No se pudieron importar los archivos de :folder: :message",
+    "Cannot uniquely match item :value; its media was not imported.": "No se pudo identificar de forma única el elemento :value; no se importaron sus archivos.",
+    "Expected one media file for :name; found :count.": "Se esperaba un archivo para :name; se encontraron :count."
 }

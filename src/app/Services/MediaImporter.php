@@ -19,164 +19,108 @@ class MediaImporter
     use FormatSpaceTrait;
     public const TYPES = ['word_audio', 'word_image', 'tile_audio', 'syllable_audio'];
 
-    /** Replace media whose exported filename uniquely matches a record in this pack. */
+    /** Match existing records by their values and media by the names in the export sheet. */
     public function import(LanguagePack $pack, GoogleService $drive, string $folderId, array $types): array
     {
-        $folders = collect($drive->listFiles($folderId));
+        $folderFiles = $drive->listFiles($folderId);
+        $definitions = [
+            'word_audio' => ['audio_words', 'wordlist', Word::class, 1, [['audioFile', 'audiofile_id', 0, 'audio']]],
+            'word_image' => ['images_words', 'wordlist', Word::class, 1, [['imageFile', 'imagefile_id', 0, 'image']]],
+            'tile_audio' => ['audio_tiles_optional', 'gametiles', Tile::class, 0, [['file', 'file_id', 5, 'audio'], ['file2', 'file2_id', 8, 'audio'], ['file3', 'file3_id', 10, 'audio']]],
+            'syllable_audio' => ['audio_syllables_optional', 'syllables', Syllable::class, 0, [['file', 'file_id', 4, 'audio']]],
+        ];
         $updated = 0;
         $errors = [];
+        $worksheets = [];
         foreach ($types as $type) {
             $type = ['audio' => 'word_audio', 'image' => 'word_image'][$type] ?? $type;
-            $definitions = [
-                'word_audio' => ['audio_words', Word::class, ['audioFile' => 'audiofile_id'], 'audio'],
-                'word_image' => ['images_words', Word::class, ['imageFile' => 'imagefile_id'], 'image'],
-                'tile_audio' => ['audio_tiles_optional', Tile::class, ['file' => 'file_id', 'file2' => 'file2_id', 'file3' => 'file3_id'], 'audio'],
-                'syllable_audio' => ['audio_syllables_optional', Syllable::class, ['file' => 'file_id'], 'audio'],
-            ];
             if (!isset($definitions[$type])) {
                 throw new RuntimeException('Unknown media type.');
             }
-            [$folderName, $model, $relations, $mediaType] = $definitions[$type];
-            $matches = $folders->filter(fn ($folder) => $folder->getName() === $folderName && $folder->getMimeType() === 'application/vnd.google-apps.folder');
+            [$folderName, $worksheet, $model, $valueColumn, $slots] = $definitions[$type];
+            $matches = collect($folderFiles)->filter(fn ($folder) => $folder->getName() === $folderName && $folder->getMimeType() === 'application/vnd.google-apps.folder');
             if ($matches->count() !== 1) {
                 $errors[] = __('Expected one :folder folder; found :count.', ['folder' => $folderName, 'count' => $matches->count()]);
                 continue;
             }
-            if ($type === 'tile_audio') {
-                try {
-                    $result = $this->importTileAudio($pack, $drive, $folders->all(), $matches->first()->getId());
-                    $updated += $result['updated'];
-                    $errors = array_merge($errors, $result['errors']);
-                } catch (Throwable $e) {
-                    report($e);
-                    $errors[] = __('Could not import tile audio: :message', ['message' => $e->getMessage()]);
+            try {
+                if (!array_key_exists($worksheet, $worksheets)) {
+                    $worksheets[$worksheet] = $drive->readExportWorksheet($folderFiles, $worksheet);
                 }
-                continue;
-            }
-            $names = [];
-            $items = $model::with(array_keys($relations))->where('languagepackid', $pack->id)->get();
-            foreach ($items as $item) {
-                foreach ($relations as $relation => $column) {
-                    $media = $item->$relation;
-                    if ($type === 'syllable_audio') {
-                        // The syllable export always uses its current ID, even after duplication.
-                        $base = 'syllable_' . str_pad($item->id, 3, '0', STR_PAD_LEFT);
-                    } else {
-                        $base = $media && $media->file_path
-                            ? pathinfo($media->file_path, PATHINFO_FILENAME)
-                            : 'word_' . str_pad($item->id, 3, '0', STR_PAD_LEFT);
-                    }
-                    $names[strtolower($base)][] = [$item, $column, $media];
-                }
-            }
-            $seen = [];
-            $unmatched = 0;
-            $files = $drive->listFiles($matches->first()->getId());
-            // Only filenames exported for this pack are accepted, and each must match one audio slot or image.
-            $counts = [];
-            $slotCounts = [];
-            foreach ($files as $file) {
-                $extension = strtolower(pathinfo($file->getName(), PATHINFO_EXTENSION));
-                $base = strtolower(pathinfo($file->getName(), PATHINFO_FILENAME));
-                if (isset($names[$base]) && ($mediaType === 'audio' ? $extension === 'mp3' : in_array($extension, ['png', 'jpg', 'jpeg'], true))) {
-                    $counts[$base] = ($counts[$base] ?? 0) + 1;
-                    if (count($names[$base]) === 1) {
-                        [$matchedItem, $matchedColumn] = $names[$base][0];
-                        $slotKey = $matchedItem->id . ':' . $matchedColumn;
-                        $slotCounts[$slotKey] = ($slotCounts[$slotKey] ?? 0) + 1;
-                    }
-                }
-            }
-            foreach ($files as $file) {
-                $extension = strtolower(pathinfo($file->getName(), PATHINFO_EXTENSION));
-                $base = strtolower(pathinfo($file->getName(), PATHINFO_FILENAME));
-                if (!isset($counts[$base]) || !($mediaType === 'audio' ? $extension === 'mp3' : in_array($extension, ['png', 'jpg', 'jpeg'], true))) {
-                    if ($mediaType === 'audio' ? $extension === 'mp3' : in_array($extension, ['png', 'jpg', 'jpeg'], true)) {
-                        $unmatched++;
-                    }
-                    continue;
-                }
-                $slot = $names[$base][0];
-                $slotKey = $slot[0]->id . ':' . $slot[1];
-                if ($counts[$base] > 1 || count($names[$base]) !== 1 || ($slotCounts[$slotKey] ?? 0) > 1) {
-                    if (!isset($seen[$base])) {
-                        $errors[] = __('Ambiguous filename :name; no file was imported for it.', ['name' => $base]);
-                        $seen[$base] = true;
-                    }
-                    continue;
-                }
-                [$item, $column, $media] = $names[$base][0];
-                try {
-                    $contents = $drive->downloadFileContents($file->getId());
-                    $limit = $mediaType === 'audio' ? ValidationService::MAX_AUDIO_BYTES : ValidationService::MAX_IMAGE_BYTES;
-                    if (strlen($contents) === 0 || strlen($contents) > $limit) {
-                        throw new RuntimeException(__('File must be non-empty and no larger than :limit bytes.', ['limit' => $limit]));
-                    }
-                    if ($mediaType === 'image' && !@getimagesizefromstring($contents)) {
-                        throw new RuntimeException(__('File is not a valid image.'));
-                    }
-                    $this->replace($item, $column, $media, $mediaType, $extension, $file->getName(), $contents);
-                    $updated++;
-                } catch (Throwable $e) {
-                    report($e);
-                    $errors[] = "{$file->getName()}: {$e->getMessage()}";
-                }
-            }
-            if ($unmatched) {
-                $errors[] = __(':count files in :folder did not match existing media and were not imported.', ['count' => $unmatched, 'folder' => $folderName]);
+                $result = $this->importWorksheetMedia($pack, $drive, $worksheets[$worksheet], $matches->first()->getId(), $model, $valueColumn, $slots);
+                $updated += $result['updated'];
+                $errors = array_merge($errors, $result['errors']);
+            } catch (Throwable $e) {
+                report($e);
+                $errors[] = __('Could not import media from :folder: :message', ['folder' => $folderName, 'message' => $e->getMessage()]);
             }
         }
         return ['updated' => $updated, 'errors' => $errors];
     }
 
-    private function importTileAudio(LanguagePack $pack, GoogleService $drive, array $folderFiles, string $audioFolderId): array
+    private function importWorksheetMedia(LanguagePack $pack, GoogleService $drive, array $rows, string $folderId, string $model, int $valueColumn, array $slots): array
     {
-        $rows = $drive->readExportWorksheet($folderFiles, 'gametiles');
-        $tiles = Tile::with(['file', 'file2', 'file3'])->where('languagepackid', $pack->id)->get()
-            ->groupBy(fn ($tile) => $this->normalizeSpaceTokenForComparison($tile->value));
+        $valueKey = fn ($value) => $model === Syllable::class
+            ? ($this->formatSpace($value) ?? '')
+            : ($model === Tile::class ? $this->normalizeSpaceTokenForComparison($value) : ($value ?? ''));
+        $items = $model::with(array_column($slots, 0))->where('languagepackid', $pack->id)->get()
+            ->groupBy(fn ($item) => $valueKey($item->value));
         $rowCounts = [];
         foreach (array_slice($rows, 1) as $row) {
-            $value = $this->normalizeSpaceTokenForComparison(isset($row[0]) ? (string) $row[0] : null);
+            $value = $valueKey(isset($row[$valueColumn]) ? (string) $row[$valueColumn] : null);
             if ($value !== '') {
                 $rowCounts[$value] = ($rowCounts[$value] ?? 0) + 1;
             }
         }
         $files = [];
-        foreach ($drive->listFiles($audioFolderId) as $file) {
+        foreach ($drive->listFiles($folderId) as $file) {
             $files[mb_strtolower($file->getName())][] = $file;
         }
         $updated = 0;
         $errors = [];
         foreach (array_slice($rows, 1) as $row) {
-            $value = $this->normalizeSpaceTokenForComparison(isset($row[0]) ? (string) $row[0] : null);
+            $value = $valueKey(isset($row[$valueColumn]) ? (string) $row[$valueColumn] : null);
             if ($value === '') {
                 continue;
             }
-            $matching = $tiles->get($value, collect());
+            $matching = $items->get($value, collect());
             if ($matching->count() !== 1 || $rowCounts[$value] !== 1) {
-                $errors[] = __('Cannot uniquely match tile :tile; its audio was not imported.', ['tile' => $value]);
+                $errors[] = __('Cannot uniquely match item :value; its media was not imported.', ['value' => $value]);
                 continue;
             }
-            $tile = $matching->first();
-            foreach ([['file', 'file_id', 5], ['file2', 'file2_id', 8], ['file3', 'file3_id', 10]] as [$relation, $column, $index]) {
-                $name = trim((string) ($row[$index] ?? ''));
+            $item = $matching->first();
+            foreach ($slots as [$relation, $column, $nameColumn, $type]) {
+                $name = trim((string) ($row[$nameColumn] ?? ''));
                 if ($name === '' || strtolower($name) === 'x') {
                     continue;
                 }
-                $filename = preg_match('/\.mp3$/i', $name) ? $name : $name . '.mp3';
-                $matches = $files[mb_strtolower($filename)] ?? [];
+                $extensions = $type === 'audio' ? ['mp3'] : ['png', 'jpg', 'jpeg'];
+                $providedExtension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+                $candidates = in_array($providedExtension, $extensions, true) ? [$name] : array_map(fn ($extension) => $name . '.' . $extension, $extensions);
+                $matches = [];
+                foreach ($candidates as $candidate) {
+                    $matches = array_merge($matches, $files[mb_strtolower($candidate)] ?? []);
+                }
                 if (count($matches) !== 1) {
-                    $errors[] = __('Expected one audio file named :name; found :count.', ['name' => $filename, 'count' => count($matches)]);
+                    $errors[] = __('Expected one media file for :name; found :count.', ['name' => $name, 'count' => count($matches)]);
                     continue;
                 }
+                $file = $matches[0];
+                $filename = $file->getName();
+                $extension = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
                 try {
-                    $contents = $drive->downloadFileContents($matches[0]->getId());
-                    if (strlen($contents) === 0 || strlen($contents) > ValidationService::MAX_AUDIO_BYTES) {
-                        throw new RuntimeException(__('File must be non-empty and no larger than :limit bytes.', ['limit' => ValidationService::MAX_AUDIO_BYTES]));
+                    $contents = $drive->downloadFileContents($file->getId());
+                    $limit = $type === 'audio' ? ValidationService::MAX_AUDIO_BYTES : ValidationService::MAX_IMAGE_BYTES;
+                    if (strlen($contents) === 0 || strlen($contents) > $limit) {
+                        throw new RuntimeException(__('File must be non-empty and no larger than :limit bytes.', ['limit' => $limit]));
                     }
-                    $suffix = $column === 'file_id' ? 1 : ($column === 'file2_id' ? 2 : 3);
-                    $storedName = 'tile_' . str_pad($tile->id, 3, '0', STR_PAD_LEFT) . '_' . $suffix . '.mp3';
-                    $this->replace($tile, $column, $tile->$relation, 'audio', 'mp3', $filename, $contents, $storedName);
+                    if ($type === 'image' && !@getimagesizefromstring($contents)) {
+                        throw new RuntimeException(__('File is not a valid image.'));
+                    }
+                    $prefix = $model === Tile::class ? 'tile' : ($model === Syllable::class ? 'syllable' : 'word');
+                    $suffix = $model === Tile::class ? '_' . ($column === 'file_id' ? 1 : ($column === 'file2_id' ? 2 : 3)) : '';
+                    $storedName = $prefix . '_' . str_pad($item->id, 3, '0', STR_PAD_LEFT) . $suffix . '.' . $extension;
+                    $this->replace($item, $column, $item->$relation, $type, $extension, $filename, $contents, $storedName);
                     $updated++;
                 } catch (Throwable $e) {
                     report($e);

@@ -4,7 +4,7 @@
 <div class="container mx-auto max-w-2xl">
     <h1 class="text-xl font-semibold">{{ __('Import media') }}</h1>
     <p class="mt-3">{{ __('Language pack') }}: <strong>{{ $languagePack->name }}</strong></p>
-    <p class="mt-3">{{ __('Choose the Google Drive folder previously exported from this language pack. Tile audio uses the audio names in the gametiles sheet. Missing files are left unchanged.') }}</p>
+    <p class="mt-3">{{ __('Choose the Google Drive folder previously exported from this language pack. Media names are read from the wordlist, gametiles and syllables sheets. Missing files are left unchanged.') }}</p>
     <fieldset class="mt-4">
         <legend class="font-semibold">{{ __('Replace') }}</legend>
         <label class="block mt-2"><input type="checkbox" name="type" value="word_audio" @checked($section === 'wordlist')> {{ __('Word audio (audio_words)') }}</label>
