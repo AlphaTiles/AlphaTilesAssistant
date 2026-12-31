@@ -15,6 +15,7 @@ $tabEnum = TabEnum::SYLLABLE;
 <div class="prose">
 
     <h1>{{ __('Syllables') }}</h1>
+    <p><a href="{{ route('languagepack.media-import.create', ['languagePack' => $languagePack, 'section' => 'syllables']) }}">{{ __('Import syllable audio from Google Drive') }}</a></p>
 	<div>{{ __('Adding syllables is optional. You can make the app without syllable-based games.') }}</div>
 
 	<div>

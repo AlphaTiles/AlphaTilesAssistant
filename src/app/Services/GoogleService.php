@@ -100,15 +100,66 @@ class GoogleService
         $query = "'{$folderId}' in parents and trashed=false";
 
         $optParams = [
-            'fields' => 'files(id, name, mimeType)',
+            'fields' => 'nextPageToken,files(id, name, mimeType)',
             'q' => $query,
+            'pageSize' => 1000,
             'includeItemsFromAllDrives' => true,
             'supportsAllDrives' => true,
         ];
- 
-        $results = $this->driveService->files->listFiles($optParams);    
 
-        return $results->getFiles();
+        $files = [];
+        do {
+            $results = $this->driveService->files->listFiles($optParams);
+            $files = array_merge($files, $results->getFiles());
+            $pageToken = $results->getNextPageToken();
+            if ($pageToken) {
+                $optParams['pageToken'] = $pageToken;
+            }
+        } while ($pageToken);
+
+        return $files;
+    }
+
+    public function downloadFileContents(string $fileId): string
+    {
+        $this->ensureValidToken();
+        $response = $this->driveService->files->get($fileId, [
+            'alt' => 'media',
+            'supportsAllDrives' => true,
+        ]);
+        return $response->getBody()->getContents();
+    }
+
+    /** Read a worksheet from the Google Sheet or XLSX file in an export folder. */
+    public function readExportWorksheet(array $files, string $worksheet): array
+    {
+        $sheet = collect($files)->last(fn ($file) => $file->getMimeType() === 'application/vnd.google-apps.spreadsheet');
+        if ($sheet) {
+            $this->ensureValidToken();
+            $sheets = new \Google\Service\Sheets($this->client);
+            return $sheets->spreadsheets_values->get($sheet->getId(), $worksheet)->getValues() ?? [];
+        }
+        $xlsx = collect($files)->last(fn ($file) => strtolower(pathinfo($file->getName(), PATHINFO_EXTENSION)) === 'xlsx');
+        if (!$xlsx) {
+            throw new \RuntimeException(__('No Google Sheet or XLSX file found in the selected folder.'));
+        }
+        $path = tempnam(sys_get_temp_dir(), 'tiles-sheet-');
+        if ($path === false) {
+            throw new \RuntimeException(__('Could not read the spreadsheet.'));
+        }
+        try {
+            if (file_put_contents($path, $this->downloadFileContents($xlsx->getId())) === false) {
+                throw new \RuntimeException(__('Could not read the spreadsheet.'));
+            }
+            $spreadsheet = \PhpOffice\PhpSpreadsheet\IOFactory::load($path);
+            $tab = $spreadsheet->getSheetByName($worksheet);
+            if (!$tab) {
+                throw new \RuntimeException(__('The :sheet sheet was not found.', ['sheet' => $worksheet]));
+            }
+            return $tab->toArray();
+        } finally {
+            @unlink($path);
+        }
     }
 
     /**

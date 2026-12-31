@@ -19,6 +19,7 @@ $tabEnum = TabEnum::WORD;
 <div class="prose">
 
     <h1>{{ __('Wordlist') }}</h1>
+    <p><a href="{{ route('languagepack.media-import.create', ['languagePack' => $languagePack, 'section' => 'wordlist']) }}">{{ __('Import word audio or images from Google Drive') }}</a></p>
 	
 	<div>
 		<div x-data="{ showMessage: true }" x-show="showMessage" x-init="setTimeout(() => showMessage = false, 3000)">
