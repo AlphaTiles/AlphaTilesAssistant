@@ -27,6 +27,11 @@ use App\Enums\LangInfoEnum;
                 <a href="/languagepack/edit/{{ $languagepack->id }}">
                     <i class="fa-regular fa-pen-to-square"></i>
                 </a>
+                @unless($showOwnerColumn ?? false)
+                    <a href="{{ route('languagepack.duplicate', $languagepack) }}" class="ml-2" title="{{ __('Duplicate language pack') }}" aria-label="{{ __('Duplicate :name', ['name' => $languagepack->name]) }}">
+                        <i class="fa-regular fa-clone" aria-hidden="true"></i>
+                    </a>
+                @endunless
             </td>
             <td>
                 @php
