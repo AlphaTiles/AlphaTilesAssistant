@@ -8,6 +8,7 @@ use App\Http\Controllers\ExportController;
 use App\Http\Controllers\SocialController;
 use App\Http\Controllers\KeyboardController;
 use App\Http\Controllers\WordlistController;
+use App\Http\Controllers\MediaImportController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DuplicateLanguagePackController;
 use App\Http\Controllers\GamesController;
@@ -81,6 +82,12 @@ Route::middleware(['auth', 'authorize.languagepack'])->group(function () {
     Route::get('languagepack/items/{languagePack}/download/{filename}', [ItemsController::class, 'downloadFile']);
     
     Route::post('languagepack/wordlist/{languagePack}', [WordlistController::class, 'store']);
+    Route::get('languagepack/media-import/{languagePack}', [MediaImportController::class, 'create'])->name('languagepack.media-import.create');
+    Route::post('languagepack/media-import/{languagePack}', [MediaImportController::class, 'store'])->name('languagepack.media-import.store');
+    Route::get('languagepack/media-import/{languagePack}/status/{jobId}', [MediaImportController::class, 'status'])->name('languagepack.media-import.status');
+    Route::get('languagepack/word-media-import/{languagePack}', [MediaImportController::class, 'create'])->name('languagepack.word-media.create');
+    Route::post('languagepack/word-media-import/{languagePack}', [MediaImportController::class, 'store'])->name('languagepack.word-media.store');
+    Route::get('languagepack/word-media-import/{languagePack}/status/{jobId}', [MediaImportController::class, 'status'])->name('languagepack.word-media.status');
     Route::get('languagepack/wordlist/{languagePack}', [WordlistController::class, 'edit']);
     Route::get('languagepack/wordlist/{languagePack}/{word}', [WordlistController::class, 'edit']);
     Route::patch('languagepack/wordlist/{languagePack}', [WordlistController::class, 'update']);

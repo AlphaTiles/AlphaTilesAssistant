@@ -11,7 +11,7 @@
         <form method="POST" action="{{ route('languagepack.duplicate.store', $languagePack) }}" class="mt-4">
             @csrf
             <label for="name" class="block font-semibold">{{ __('Name') }}</label>
-            <input id="name" name="name" class="input input-bordered w-full mt-1" value="{{ old('name', $languagePack->name . ' (copy)') }}" maxlength="255" required>
+            <input id="name" name="name" class="input input-bordered w-full mt-1" value="{{ old('name', __(':name (copy)', ['name' => $languagePack->name])) }}" maxlength="255" required>
             <fieldset class="mt-5">
                 <legend class="font-semibold">{{ __('Duplicate tabs') }}</legend>
                 @foreach ($sections as $key => [$label])

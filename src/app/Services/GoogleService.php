@@ -100,15 +100,34 @@ class GoogleService
         $query = "'{$folderId}' in parents and trashed=false";
 
         $optParams = [
-            'fields' => 'files(id, name, mimeType)',
+            'fields' => 'nextPageToken,files(id, name, mimeType)',
             'q' => $query,
+            'pageSize' => 1000,
             'includeItemsFromAllDrives' => true,
             'supportsAllDrives' => true,
         ];
- 
-        $results = $this->driveService->files->listFiles($optParams);    
 
-        return $results->getFiles();
+        $files = [];
+        do {
+            $results = $this->driveService->files->listFiles($optParams);
+            $files = array_merge($files, $results->getFiles());
+            $pageToken = $results->getNextPageToken();
+            if ($pageToken) {
+                $optParams['pageToken'] = $pageToken;
+            }
+        } while ($pageToken);
+
+        return $files;
+    }
+
+    public function downloadFileContents(string $fileId): string
+    {
+        $this->ensureValidToken();
+        $response = $this->driveService->files->get($fileId, [
+            'alt' => 'media',
+            'supportsAllDrives' => true,
+        ]);
+        return $response->getBody()->getContents();
     }
 
     /**

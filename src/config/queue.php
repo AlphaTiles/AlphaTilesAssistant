@@ -46,7 +46,8 @@ return [
             'driver' => 'database',
             'table' => 'jobs',
             'queue' => 'default',
-            'retry_after' => 90,
+            // Drive imports and exports can run for up to an hour.
+            'retry_after' => env('DB_QUEUE_RETRY_AFTER', 3660),
             'after_commit' => false,
         ],
 

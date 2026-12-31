@@ -13,6 +13,7 @@ $tabEnum = TabEnum::TILE;
 <div class="prose">
 
     <h1>{{ __('Tiles') }}</h1>
+    <p><a href="{{ route('languagepack.media-import.create', ['languagePack' => $languagePack, 'section' => 'tiles']) }}">{{ __('Import tile audio from Google Drive') }}</a></p>
 	
 	<div>
 		<div x-data="{ showMessage: true }" x-show="showMessage" x-init="setTimeout(() => showMessage = false, 3000)">
