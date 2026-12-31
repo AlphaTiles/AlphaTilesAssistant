@@ -6,7 +6,7 @@ return [
         'date' => '2026-12-31',
         'changes' => [
             'Duplicate a language pack from the dashboard and choose which tabs to copy.',
-            'Replace selected word, tile and syllable media from a Google Drive export.',
+            'Import selected word, tile and syllable media from a Google Drive export.',
         ],
     ],
     [

@@ -413,7 +413,7 @@
     "You will be able to select your target Google Drive folder.": "Podrás seleccionar tu carpeta de destino en Google Drive.",
     "web search tool": "herramienta de búsqueda web",
     "Duplicate a language pack from the dashboard and choose which tabs to copy.": "Duplica un paquete de idioma desde el panel y elige qué pestañas copiar.",
-    "Replace selected word, tile and syllable media from a Google Drive export.": "Reemplaza archivos de palabras, fichas y sílabas seleccionados desde una exportación de Google Drive.",
+    "Import selected word, tile and syllable media from a Google Drive export.": "Importa archivos de palabras, fichas y sílabas seleccionados desde una exportación de Google Drive.",
     "A media import is already in progress for this language pack.": "Ya hay una importación de archivos en curso para este paquete de idioma.",
     "Audio must be MP3 and no larger than 50 KB. Images must be PNG or JPG and no larger than 300 KB.": "El audio debe estar en formato MP3 y no superar los 50 KB. Las imágenes deben estar en formato PNG o JPG y no superar los 300 KB.",
     "Choose the Google Drive folder previously exported from this language pack. Keep the exported filenames so files can be matched to items. Missing files are left unchanged.": "Elige la carpeta de Google Drive exportada anteriormente desde este paquete de idioma. Conserva los nombres de archivo exportados para que puedan asociarse con los elementos. Los archivos que falten no se modificarán.",
