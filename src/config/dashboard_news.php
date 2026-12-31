@@ -3,6 +3,10 @@
 // Add user-facing changes here as they are released. The dashboard shows the last 30 days.
 return [
     [
+        'date' => '2026-12-31',
+        'changes' => ['Duplicate a language pack from the dashboard and choose which tabs to copy.'],
+    ],
+    [
         'date' => '2026-12-30',
         'changes' => ['Choose a font for your app in Game Settings.'],
     ],

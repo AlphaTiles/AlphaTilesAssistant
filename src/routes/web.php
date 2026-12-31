@@ -9,6 +9,7 @@ use App\Http\Controllers\SocialController;
 use App\Http\Controllers\KeyboardController;
 use App\Http\Controllers\WordlistController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DuplicateLanguagePackController;
 use App\Http\Controllers\GamesController;
 use App\Http\Controllers\NotesController;
 use App\Http\Controllers\ResourcesController;
@@ -60,6 +61,8 @@ Route::middleware(['auth', 'authorize.languagepack'])->group(function () {
         ->name('languagepack.removeUser');
 
 
+    Route::get('languagepack/duplicate/{languagePack}', [DuplicateLanguagePackController::class, 'create'])->name('languagepack.duplicate');
+    Route::post('languagepack/duplicate/{languagePack}', [DuplicateLanguagePackController::class, 'store'])->name('languagepack.duplicate.store');
     Route::get('languagepack/create', [LanguageInfoController::class, 'create']);
     Route::post('languagepack/edit', [LanguageInfoController::class, 'store']);
     Route::post('languagepack/edit/{id}', [LanguageInfoController::class, 'store']);       
