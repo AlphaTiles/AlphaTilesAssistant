@@ -123,7 +123,7 @@ class SyllablesController extends BaseItemController
         });
         if ($autoComplete && !$request->boolean('confirm_overwrite') &&
             ($submittedDistractors || $this->hasDistractors($languagePack))) {
-            return Redirect::back()->withErrors(['distractors' => 'Confirm that existing distractors can be overwritten.'])->withInput();
+            return Redirect::back()->withErrors(['distractors' => __('Confirm that existing distractors can be overwritten.')])->withInput();
         }
 
         DB::transaction(function() use($syllables, $fileRules, $languagePack, $autoComplete, $allSyllables, $values) {
