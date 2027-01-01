@@ -458,5 +458,11 @@
     "The :sheet sheet was not found.": "No se encontró la hoja :sheet.",
     "Could not import media from :folder: :message": "No se pudieron importar los archivos de :folder: :message",
     "Cannot uniquely match item :value; its media was not imported.": "No se pudo identificar de forma única el elemento :value; no se importaron sus archivos.",
-    "Expected one media file for :name; found :count.": "Se esperaba un archivo para :name; se encontraron :count."
+    "Expected one media file for :name; found :count.": "Se esperaba un archivo para :name; se encontraron :count.",
+    "Auto-complete syllable distractors across a language pack.": "Completa automáticamente los distractores de sílabas de todo un paquete de idioma.",
+    "Auto-complete distractors": "Completar distractores automáticamente",
+    "Fills distractors for all syllables in this language pack.": "Completa los distractores de todas las sílabas de este paquete de idioma.",
+    "This will overwrite existing distractors across all syllables. Continue?": "Esto reemplazará los distractores existentes de todas las sílabas. ¿Deseas continuar?",
+    "At least four different syllables are needed to auto-complete distractors.": "Se necesitan al menos cuatro sílabas diferentes para completar los distractores automáticamente.",
+    "Confirm that existing distractors can be overwritten.": "Confirma que se pueden reemplazar los distractores existentes."
 }

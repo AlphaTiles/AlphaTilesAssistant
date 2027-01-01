@@ -97,16 +97,32 @@ $tabEnum = TabEnum::SYLLABLE;
 	@csrf
 	@method('PATCH')
 	@if(count($syllables) > 0)
+		<input type="hidden" name="confirm_overwrite" id="confirm-distractor-overwrite" value="0">
+		<p>
+			<button type="submit" name="autocomplete_distractors" value="1" class="btn-sm btn-secondary" onclick="return confirmDistractorAutocomplete(this.form)">{{ __('Auto-complete distractors') }}</button>
+			<span>{{ __('Fills distractors for all syllables in this language pack.') }}</span>
+		</p>
+		<script>
+			function confirmDistractorAutocomplete(form) {
+				const hasSavedDistractors = @json($hasDistractors);
+				const hasEditedDistractors = Array.from(form.querySelectorAll('input[name$="[or_1]"], input[name$="[or_2]"], input[name$="[or_3]"]'))
+					.some(input => input.value.trim() !== '');
+				if ((hasSavedDistractors || hasEditedDistractors) && !window.confirm(@json(__('This will overwrite existing distractors across all syllables. Continue?')))) {
+					return false;
+				}
+				document.getElementById('confirm-distractor-overwrite').value = '1';
+				handleSaveReset();
+				return true;
+			}
+		</script>
 		<div>
 			<table class="table table-compact w-full">
 				<colgroup>
-					<col span="1" style="width: 5%;">
-					<col span="1" style="width: 5%;">
-					<col span="1" style="width: 5%;">
-					<col span="1" style="width: 5%;">
-					<col span="1" style="width: 35%;">
 					<col span="1" style="width: 10%;">
+					<col span="1" style="width: 25%;">
+					<col span="1" style="width: 35%;">
 					<col span="1" style="width: 20%;">
+					<col span="1" style="width: 10%;">
 				</colgroup>                        
 				<thead>
 				<tr>
