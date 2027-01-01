@@ -56,7 +56,8 @@ class SyllablesController extends BaseItemController
             'languagePack' => $languagePack,
             'syllables' => $items,
             'pagination' => $items->links(),
-            'validationErrors' => $validationErrors
+            'validationErrors' => $validationErrors,
+            'hasDistractors' => $this->hasDistractors($languagePack),
         ]);
     }
 
@@ -111,7 +112,21 @@ class SyllablesController extends BaseItemController
             return Redirect::back()->withErrors($validator)->withInput();
         }
 
-        DB::transaction(function() use($syllables, $fileRules, $languagePack) {
+        $autoComplete = $request->has('autocomplete_distractors');
+        $allSyllables = $autoComplete ? $languagePack->syllables()->get() : collect();
+        $values = $allSyllables->pluck('value')->uniqueStrict()->sort(SORT_STRING)->values();
+        if ($autoComplete && $values->count() < 4) {
+            return Redirect::back()->withErrors(['distractors' => __('At least four different syllables are needed to auto-complete distractors.')])->withInput();
+        }
+        $submittedDistractors = collect($syllables)->contains(function ($syllable) {
+            return collect(['or_1', 'or_2', 'or_3'])->contains(fn ($field) => trim($syllable[$field] ?? '') !== '');
+        });
+        if ($autoComplete && !$request->boolean('confirm_overwrite') &&
+            ($submittedDistractors || $this->hasDistractors($languagePack))) {
+            return Redirect::back()->withErrors(['distractors' => 'Confirm that existing distractors can be overwritten.'])->withInput();
+        }
+
+        DB::transaction(function() use($syllables, $fileRules, $languagePack, $autoComplete, $allSyllables, $values) {
             $fileUploadService = app(FileUploadService::class);
 
             foreach($syllables as $key => $syllable) {
@@ -130,8 +145,20 @@ class SyllablesController extends BaseItemController
                     $updateData['file_id'] = $fileModel1->id;
                 }
 
-                Syllable::where(['id' => $syllable['id']])
+                Syllable::where(['id' => $syllable['id'], 'languagepackid' => $languagePack->id])
                 ->update($updateData);
+            }
+
+            if ($autoComplete) {
+                $count = $values->count();
+                foreach ($allSyllables as $item) {
+                    $index = $values->search($item->value, true);
+                    $item->update([
+                        'or_1' => $values[($index + 1) % $count],
+                        'or_2' => $values[($index + 2) % $count],
+                        'or_3' => $values[($index + 3) % $count],
+                    ]);
+                }
             }
         });
 
@@ -151,6 +178,7 @@ class SyllablesController extends BaseItemController
                 'pagination' => $syllablesCollection->links(),
                 'validationErrors' => $validationErrors,
                 'saveMessage' => 'Your changes were saved, but there are still syllable validation issues to fix.',
+                'hasDistractors' => $this->hasDistractors($languagePack),
             ]);
         }
         
@@ -158,5 +186,16 @@ class SyllablesController extends BaseItemController
 
         return redirect(url('/languagepack/syllables/' . $languagePack->id) . '?' . http_build_query(request()->query()));
 
+    }
+
+    private function hasDistractors(LanguagePack $languagePack): bool
+    {
+        return $languagePack->syllables()->where(function ($query) {
+            foreach (['or_1', 'or_2', 'or_3'] as $field) {
+                $query->orWhere(function ($query) use ($field) {
+                    $query->whereNotNull($field)->where($field, '!=', '');
+                });
+            }
+        })->exists();
     }
 }
