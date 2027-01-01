@@ -8,6 +8,10 @@ use RuntimeException;
 
 class SelectedFont
 {
+    public function __construct(private ?string $fontDirectory = null)
+    {
+    }
+
     /** @return array<string, string> Export filename => local path */
     public function files(LanguagePack $pack): array
     {
@@ -19,7 +23,7 @@ class SelectedFont
         }
 
         $family = $font === 'notonastaliqurdu_bold' ? 'notonastaliqurdu' : $font;
-        $directory = resource_path("font/{$family}");
+        $directory = ($this->fontDirectory ?? resource_path('font')) . "/{$family}";
         $xml = "{$directory}/{$family}.xml";
         if (!is_file($xml)) {
             throw new RuntimeException("Font files for {$font} are unavailable in {$directory}.");
